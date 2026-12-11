@@ -96,6 +96,28 @@ jobs:
           sed -i 's/signingConfigs.release/signingConfigs.debug/g' flutter/android/app/build.gradle
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g/' flutter/android/gradle.properties
           printf '\norg.gradle.workers.max=2\n' >> flutter/android/gradle.properties
+          # Maven Central rate-limits some hosted runner addresses. Use Google's
+          # mirror only for Maven Central, including Flutter's included Gradle build.
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cat > "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/connect-central.gradle" <<'GROOVY'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def useCentralMirror = { repositories ->
+              repositories.withType(MavenArtifactRepository).all { repository ->
+                  if (repository.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+                      repository.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                  }
+              }
+          }
+          gradle.settingsEvaluated { settings ->
+              useCentralMirror(settings.pluginManagement.repositories)
+              useCentralMirror(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+              useCentralMirror(project.buildscript.repositories)
+              useCentralMirror(project.repositories)
+          }
+          GROOVY
           cd flutter
           flutter pub get --enforce-lockfile
           flutter build apk --release --target-platform "$FLUTTER_TARGET" --split-per-abi
