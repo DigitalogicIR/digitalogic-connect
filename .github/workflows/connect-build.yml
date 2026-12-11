@@ -1,6 +1,11 @@
 name: Digitalogic Connect builds
 on:
   workflow_dispatch:
+    inputs:
+      windows-arm-only:
+        description: Build only the Windows ARM64 client
+        type: boolean
+        default: false
   push:
     branches:
       - connect/stable
@@ -15,7 +20,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: connect-build-${{ github.ref }}
+  group: connect-build-${{ github.ref }}-${{ inputs.windows-arm-only && 'windows-arm' || 'all' }}
   cancel-in-progress: true
 jobs:
   build:
@@ -23,5 +28,6 @@ jobs:
     uses: ./.github/workflows/flutter-build.yml
     with:
       connect-build: true
+      connect-windows-arm: ${{ inputs.windows-arm-only == true }}
       upload-artifact: false
     secrets: inherit
