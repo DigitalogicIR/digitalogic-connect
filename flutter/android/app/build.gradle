@@ -34,6 +34,14 @@ if (flutterVersionName == null) {
 
 // Add rustls-platform-verifier Android support
 String findRustlsPlatformVerifierMavenDir() {
+    def staged = providers.environmentVariable("CONNECT_RUSTLS_ANDROID_MAVEN").orNull
+    if (staged != null) {
+        def directory = file(staged)
+        if (!directory.isDirectory()) {
+            throw new GradleException("The staged rustls Android Maven repository is missing")
+        }
+        return directory.path
+    }
     def dependencyText = providers.exec {
         it.workingDir = new File("../..")
         commandLine("cargo", "metadata", "--format-version", "1")

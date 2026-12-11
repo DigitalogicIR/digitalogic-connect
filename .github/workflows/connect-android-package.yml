@@ -86,6 +86,13 @@ jobs:
           mkdir -p "$jni" connect-dist
           cp native/liblibrustdesk.so "$jni/librustdesk.so"
           cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$SDK_TRIPLE/libc++_shared.so" "$jni/"
+          read -r verifier checksum < <(python3 -c 'import tomllib; lock=tomllib.load(open("Cargo.lock","rb")); p=next(x for x in lock["package"] if x["name"]=="rustls-platform-verifier-android"); print(p["version"], p["checksum"])')
+          crate="rustls-platform-verifier-android-$verifier"
+          curl -fsS --proto '=https' --retry 3 "https://static.crates.io/crates/rustls-platform-verifier-android/$crate.crate" -o "$RUNNER_TEMP/$crate.crate"
+          printf '%s  %s\n' "$checksum" "$RUNNER_TEMP/$crate.crate" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/$crate.crate" -C "$RUNNER_TEMP"
+          export CONNECT_RUSTLS_ANDROID_MAVEN="$RUNNER_TEMP/$crate/maven"
+          test -d "$CONNECT_RUSTLS_ANDROID_MAVEN"
           sed -i 's/signingConfigs.release/signingConfigs.debug/g' flutter/android/app/build.gradle
           cd flutter
           flutter pub get --enforce-lockfile
