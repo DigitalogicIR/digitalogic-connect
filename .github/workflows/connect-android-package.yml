@@ -109,7 +109,7 @@ jobs:
                   }
               }
           }
-          gradle.settingsEvaluated { settings ->
+          gradle.beforeSettings { settings ->
               useCentralMirror(settings.pluginManagement.repositories)
               useCentralMirror(settings.dependencyResolutionManagement.repositories)
           }
