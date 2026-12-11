@@ -2,24 +2,46 @@
 <html lang="fa" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Digitalogic Connect</title>
+<title>دانلود دیجیتالاجیک کانکت</title>
 <link rel="icon" href="/icon.png">
-<link rel="stylesheet" href="/connect.css">
-<script src="/connect.js" defer></script>
-<header><img alt="" src="/icon.png" width="36" height="36"><span dir="ltr">Digitalogic Connect</span>
-<nav aria-label="زبان"><a href="/" lang="en">English</a> <a href="/fa.html" lang="fa" aria-current="page">فارسی</a></nav></header>
-<main><h1>دیجیتالاجیک کانکت</h1>
-<p>اتصال از راه دور برای دستگاه‌های دیجیتالاجیک و جلسات پشتیبانی.</p>
-<h2>دانلود</h2>
-<p id="status" role="status">هنوز نسخهٔ تأییدشده‌ای برای دانلود منتشر نشده است.</p>
-<ul id="downloads" aria-label="فایل‌های قابل دانلود"></ul>
-<p><strong>اسکریپت‌های دانلود</strong> · دریافت و بررسی فایل برنامه از خط فرمان.</p>
-<p><a href="/get-connect.ps1" download>Windows PowerShell</a> · <a href="/get-connect.sh" download>Linux / Android CLI</a></p>
-<dl>
-<dt>اتصال مستقیم شبکهٔ محلی</dt><dd>داده‌های جلسه در شبکهٔ محلی بین دستگاه‌ها منتقل می‌شوند. وضعیت رمزنگاری در نشانگر اتصال نمایش داده می‌شود.</dd>
-<dt>اتصال مستقیم همتا</dt><dd>سرور هماهنگ‌کننده دو دستگاه را به هم معرفی می‌کند. داده‌های جلسه مستقیماً بین دستگاه‌ها منتقل می‌شوند.</dd>
-<dt>اتصال از طریق رله</dt><dd>وقتی اتصال مستقیم برقرار نشود، داده‌های جلسه از رلهٔ دیجیتالاجیک عبور می‌کنند.</dd>
-</dl>
-<p><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">کد منبع و مجوز انتشار</a></p>
+<link rel="preload" href="https://media.digitalogic.ir/2026/07/yekanbakh-vf/YekanBakhFaNum-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/connect.css?v=2">
+<script src="/connect.js?v=2" defer></script>
+<header class="site-header">
+  <div class="shell header-layout">
+    <a class="brand" href="/fa.html"><img alt="" src="/icon.png" width="36" height="36">دیجیتالاجیک کانکت</a>
+    <nav aria-label="زبان"><a href="/fa.html" lang="fa" aria-current="page">فارسی</a><a href="/" lang="en" hreflang="en">English</a></nav>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">دانلود دیجیتالاجیک کانکت</h1>
+      <p>از راه دور به دستگاه‌های دیجیتالاجیک وصل شوید و جلسات پشتیبانی را مدیریت کنید.</p>
+      <a class="hero-action" href="#packages">انتخاب نسخهٔ دستگاه <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-mark" aria-hidden="true"><img src="/icon.png" alt="" width="96" height="96"></div>
+  </section>
+  <section class="section" id="packages" aria-labelledby="packages-title">
+    <div class="section-heading">
+      <h2 id="packages-title">نسخه‌های قابل دانلود</h2>
+      <p id="status" role="status">در حال بررسی نسخه‌ها…</p>
+    </div>
+    <ul class="download-grid" id="downloads" aria-label="فایل‌های قابل دانلود"></ul>
+    <noscript><p>برای نمایش فهرست نسخه‌ها، جاوااسکریپت را فعال کنید. فایل‌ها در <a href="/downloads/manifest.json">فهرست نسخه‌ها</a> هم در دسترس‌اند.</p></noscript>
+  </section>
+  <section class="section tools" aria-labelledby="tools-title">
+    <div><h2 id="tools-title">دانلود از خط فرمان</h2><p>اسکریپت‌ها پس از دانلود، درستی فایل را بررسی می‌کنند.</p></div>
+    <div class="tool-links"><a href="/get-connect.ps1" download lang="en" dir="ltr">Windows PowerShell</a><a href="/get-connect.sh" download lang="en" dir="ltr">Linux / Android CLI</a></div>
+  </section>
+  <section class="section routes" aria-labelledby="routes-title">
+    <h2 id="routes-title">مسیرهای اتصال</h2>
+    <dl>
+      <div><dt>مستقیم در شبکهٔ محلی</dt><dd>داده‌های جلسه در شبکهٔ محلی منتقل می‌شوند. نشانگر اتصال وضعیت رمزنگاری را نمایش می‌دهد.</dd></div>
+      <div><dt>مستقیم بین دو دستگاه</dt><dd>سرور دو دستگاه را به هم معرفی می‌کند. داده‌های جلسه مستقیماً بین آن‌ها منتقل می‌شوند.</dd></div>
+      <div><dt>از طریق رله</dt><dd>اگر مسیر مستقیم در دسترس نباشد، داده‌های جلسه از رلهٔ دیجیتالاجیک عبور می‌کنند.</dd></div>
+    </dl>
+  </section>
 </main>
+<footer class="shell site-footer"><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">کد منبع و مجوز انتشار</a></footer>
 </html>

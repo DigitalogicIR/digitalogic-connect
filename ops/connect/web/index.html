@@ -2,24 +2,46 @@
 <html lang="en" dir="ltr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Digitalogic Connect</title>
+<title>Download Digitalogic Connect</title>
 <link rel="icon" href="/icon.png">
-<link rel="stylesheet" href="/connect.css">
-<script src="/connect.js" defer></script>
-<header><img alt="" src="/icon.png" width="36" height="36"><span>Digitalogic Connect</span>
-<nav aria-label="Language"><a href="/" lang="en" aria-current="page">English</a> <a href="/fa.html" lang="fa">فارسی</a></nav></header>
-<main><h1>Digitalogic Connect</h1>
-<p>Remote desktop for Digitalogic devices and support sessions.</p>
-<h2>Downloads</h2>
-<p id="status" role="status">No verified client release is available yet.</p>
-<ul id="downloads" aria-label="Available client downloads"></ul>
-<p><strong>Download scripts</strong> · Verify and download a client from the command line.</p>
-<p><a href="/get-connect.ps1" download>Windows PowerShell</a> · <a href="/get-connect.sh" download>Linux / Android CLI</a></p>
-<dl>
-<dt>Direct LAN</dt><dd>A local connection carries the session between devices. The session indicator shows its encryption status.</dd>
-<dt>Direct peer</dt><dd>The rendezvous server introduces the devices. Session traffic goes directly between them.</dd>
-<dt>Relay</dt><dd>Session traffic goes through the Digitalogic relay when a direct route is unavailable.</dd>
-</dl>
-<p><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">Source code and licensing</a></p>
+<link rel="preload" href="https://media.digitalogic.ir/2026/07/yekanbakh-vf/YekanBakh-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/connect.css?v=2">
+<script src="/connect.js?v=2" defer></script>
+<header class="site-header">
+  <div class="shell header-layout">
+    <a class="brand" href="/"><img alt="" src="/icon.png" width="36" height="36">Digitalogic Connect</a>
+    <nav aria-label="Language"><a href="/" lang="en" aria-current="page">English</a><a href="/fa.html" lang="fa" hreflang="fa">فارسی</a></nav>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Download Digitalogic Connect</h1>
+      <p>Access Digitalogic devices remotely and manage your support sessions.</p>
+      <a class="hero-action" href="#packages">Choose your version <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-mark" aria-hidden="true"><img src="/icon.png" alt="" width="96" height="96"></div>
+  </section>
+  <section class="section" id="packages" aria-labelledby="packages-title">
+    <div class="section-heading">
+      <h2 id="packages-title">Available downloads</h2>
+      <p id="status" role="status">Checking for releases…</p>
+    </div>
+    <ul class="download-grid" id="downloads" aria-label="Available client downloads"></ul>
+    <noscript><p>Enable JavaScript to see the download cards. You can also use the <a href="/downloads/manifest.json">release manifest</a>.</p></noscript>
+  </section>
+  <section class="section tools" aria-labelledby="tools-title">
+    <div><h2 id="tools-title">Command-line downloads</h2><p>The download scripts verify the client file after downloading.</p></div>
+    <div class="tool-links"><a href="/get-connect.ps1" download>Windows PowerShell</a><a href="/get-connect.sh" download>Linux / Android CLI</a></div>
+  </section>
+  <section class="section routes" aria-labelledby="routes-title">
+    <h2 id="routes-title">Connection routes</h2>
+    <dl>
+      <div><dt>Direct LAN</dt><dd>Session traffic stays on the local network. The session indicator shows its encryption status.</dd></div>
+      <div><dt>Direct peer</dt><dd>The rendezvous server introduces the devices. Session traffic goes directly between them.</dd></div>
+      <div><dt>Relay</dt><dd>Session traffic goes through the Digitalogic relay when a direct route is unavailable.</dd></div>
+    </dl>
+  </section>
 </main>
+<footer class="shell site-footer"><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">Source code and licensing</a></footer>
 </html>
