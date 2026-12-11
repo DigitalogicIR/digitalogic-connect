@@ -69,9 +69,12 @@ jobs:
         with:
           ndk-version: r28c
           add-to-path: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Build and lint the APK
         env:
-          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
           ABI: ${{ matrix.abi }}
           FLUTTER_TARGET: ${{ matrix.platform }}
           SDK_TRIPLE: ${{ matrix.sysroot }}
