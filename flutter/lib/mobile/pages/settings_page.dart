@@ -1149,6 +1149,7 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
             lang = v;
           });
           await bind.mainSetLocalOption(key: kCommConfKeyLang, value: v);
+          await Get.updateLocale(connectLocale());
           HomePage.homeKey.currentState?.refreshPages();
           Future.delayed(Duration(milliseconds: 200), close);
         }

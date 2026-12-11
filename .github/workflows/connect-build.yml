@@ -1,0 +1,27 @@
+name: Digitalogic Connect builds
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - connect/stable
+    paths:
+      - 'src/**'
+      - 'res/**'
+      - 'flutter/**'
+      - '.github/workflows/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: connect-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.repository == 'DigitalogicIR/digitalogic-connect'
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      connect-build: true
+      upload-artifact: false
+    secrets: inherit

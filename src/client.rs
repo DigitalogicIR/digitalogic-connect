@@ -436,30 +436,23 @@ impl Client {
         if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
             bail!("Incoming only mode");
         }
-        // to-do: remember the port for each peer, so that we can retry easier
-        if hbb_common::is_ip_str(peer) {
+        let direct_endpoint = if hbb_common::is_ip_str(peer) {
+            Some(check_port(peer, RELAY_PORT + 1))
+        } else if hbb_common::is_domain_port_str(peer) {
+            Some(peer.to_owned())
+        } else if config::Config::get_option("connect-hostnames") != "N" {
+            crate::connect_target::direct_hostname(peer, RELAY_PORT + 1)
+        } else {
+            None
+        };
+        if let Some(endpoint) = direct_endpoint {
             return Ok((
                 (
-                    connect_tcp_local(check_port(peer, RELAY_PORT + 1), None, CONNECT_TIMEOUT)
-                        .await?,
+                    connect_tcp_local(endpoint, None, CONNECT_TIMEOUT).await?,
                     true,
                     None,
                     None,
-                    "TCP",
-                ),
-                (0, "".to_owned()),
-                false,
-            ));
-        }
-        // Allow connect to {domain}:{port}
-        if hbb_common::is_domain_port_str(peer) {
-            return Ok((
-                (
-                    connect_tcp_local(peer, None, CONNECT_TIMEOUT).await?,
-                    true,
-                    None,
-                    None,
-                    "TCP",
+                    "Direct address",
                 ),
                 (0, "".to_owned()),
                 false,
@@ -1471,7 +1464,7 @@ impl Client {
             direct_futures.push(
                 async move {
                     let conn = fut.await?;
-                    Ok((conn, None, "TCP", true))
+                    Ok((conn, None, if is_local { "LAN" } else { "TCP" }, true))
                 }
                 .boxed(),
             );

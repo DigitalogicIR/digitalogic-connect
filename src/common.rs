@@ -2516,6 +2516,17 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    // Set the application identity before any desktop/mobile config is loaded.
+    *config::APP_NAME.write().unwrap() = "DigitalogicConnect".to_owned();
+    *config::PROD_RENDEZVOUS_SERVER.write().unwrap() = "connect.digitalogic.ir".to_owned();
+    config::DEFAULT_SETTINGS.write().unwrap().extend([
+        ("key".to_owned(), "RK+5g7uClwZMKjbSSsyJdAZAmnMykrlILwY+Om3oF84=".to_owned()),
+        ("enable-lan-discovery".to_owned(), "N".to_owned()),
+    ]);
+    // Connect builds ship through the reviewed release channel.
+    config::BUILTIN_SETTINGS.write().unwrap().insert(
+        "disable-installation".to_owned(), "Y".to_owned(),
+    );
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

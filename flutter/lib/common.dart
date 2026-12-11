@@ -644,51 +644,16 @@ final ButtonStyle flatButtonStyle = TextButton.styleFrom(
   ),
 );
 
-List<Locale> supportedLocales = const [
-  Locale('en', 'US'),
-  Locale('zh', 'CN'),
-  Locale('zh', 'TW'),
-  Locale('zh', 'SG'),
-  Locale('fr'),
-  Locale('de'),
-  Locale('it'),
-  Locale('ja'),
-  Locale('cs'),
-  Locale('pl'),
-  Locale('ko'),
-  Locale('hu'),
-  Locale('pt'),
-  Locale('ru'),
-  Locale('sk'),
-  Locale('id'),
-  Locale('da'),
-  Locale('eo'),
-  Locale('tr'),
-  Locale('kz'),
-  Locale('es'),
-  Locale('nl'),
-  Locale('nb'),
-  Locale('et'),
-  Locale('eu'),
-  Locale('bg'),
-  Locale('be'),
-  Locale('vn'),
-  Locale('uk'),
-  Locale('fa'),
-  Locale('ca'),
-  Locale('el'),
-  Locale('sv'),
-  Locale('sq'),
-  Locale('sr'),
-  Locale('th'),
-  Locale('sl'),
-  Locale('ro'),
-  Locale('lt'),
-  Locale('lv'),
-  Locale('ar'),
-  Locale('he'),
-  Locale('hr'),
-];
+const supportedLocales = [Locale('en'), Locale('fa')];
+const connectDisplayName = 'Digitalogic Connect';
+
+Locale connectLocale() {
+  final saved = bind.mainGetLocalOption(key: kCommConfKeyLang);
+  final language = saved.isEmpty || saved == 'default'
+      ? WidgetsBinding.instance.platformDispatcher.locale.languageCode
+      : saved;
+  return Locale(language == 'fa' ? 'fa' : 'en');
+}
 
 String formatDurationToTime(Duration duration) {
   var totalTime = duration.inSeconds;
@@ -4242,13 +4207,21 @@ String get appName {
 }
 
 String getConnectionText(bool secure, bool direct, String streamType) {
+  if (streamType == 'Direct address') {
+    return translate(secure
+        ? 'Direct address · Encrypted'
+        : 'Direct address · Unencrypted');
+  }
+  if (streamType == 'LAN') {
+    return translate(secure ? 'Direct LAN · Encrypted' : 'Direct LAN · Unencrypted');
+  }
   String connectionText;
   if (secure && direct) {
-    connectionText = translate("Direct and encrypted connection");
+    connectionText = translate("Direct peer · Encrypted");
   } else if (secure && !direct) {
     connectionText = translate("Relayed and encrypted connection");
   } else if (!secure && direct) {
-    connectionText = translate("Direct and unencrypted connection");
+    connectionText = translate("Direct peer · Unencrypted");
   } else {
     connectionText = translate("Relayed and unencrypted connection");
   }

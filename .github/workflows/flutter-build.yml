@@ -3,6 +3,9 @@ name: Build the flutter version of the RustDesk
 on:
   workflow_call:
     inputs:
+      connect-build:
+        type: boolean
+        default: false
       upload-artifact:
         type: boolean
         default: true
@@ -118,6 +121,7 @@ jobs:
         run: python res/update/generate_update_metadata.py check-key
 
   generate-sbom:
+    if: ${{ !inputs.connect-build }}
     needs: [validate-update-metadata-keys]
     runs-on: ubuntu-latest
 
@@ -434,6 +438,23 @@ jobs:
           # Its Windows tests run nowhere else.
           cargo test --locked --release -p clipboard
 
+      - name: Package Digitalogic Connect for Windows
+        if: ${{ inputs.connect-build }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ./connect-dist | Out-Null
+          Rename-Item ./rustdesk/rustdesk.exe DigitalogicConnect.exe
+          Copy-Item ./LICENCE ./rustdesk/LICENCE
+          Compress-Archive -Path ./rustdesk/* -DestinationPath ./connect-dist/digitalogic-connect-windows-${{ matrix.job.arch }}.zip
+          Rename-Item ./rustdesk/DigitalogicConnect.exe rustdesk.exe
+      - name: Upload Digitalogic Connect Windows
+        if: ${{ inputs.connect-build }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: connect-windows-${{ matrix.job.arch }}
+          path: ./connect-dist/*.zip
+          if-no-files-found: error
+
       - name: find Runner.res
         # Windows: find Runner.res (compiled from ./flutter/windows/runner/Runner.rc), copy to ./Runner.res
         # Runner.rc does not contain actual version, but Runner.res does
@@ -632,6 +653,7 @@ jobs:
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-windows-sciter:
+    if: ${{ !inputs.connect-build }}
     name: ${{ matrix.job.target }} (${{ matrix.job.os }})
     needs: [validate-update-metadata-keys]
     runs-on: ${{ matrix.job.os }}
@@ -858,7 +880,7 @@ jobs:
             ./SignOutput/rustdesk-*.exe
 
   build-rustdesk-ios:
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     name: build rustdesk ios ipa
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -981,6 +1003,7 @@ jobs:
 
 
   build-for-macOS:
+    if: ${{ !inputs.connect-build }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -1292,7 +1315,7 @@ jobs:
   publish-signed-update-metadata:
     needs: [build-for-windows-flutter, build-for-windows-sciter, build-for-macOS]
     runs-on: ubuntu-22.04
-    if: ${{ inputs.upload-artifact && inputs.publish-update-metadata && github.repository == 'rustdesk/rustdesk' }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact && inputs.publish-update-metadata && github.repository == 'rustdesk/rustdesk') }}
     concurrency:
       group: signed-update-${{ inputs.upload-tag }}
       cancel-in-progress: false
@@ -1430,7 +1453,7 @@ jobs:
       - build-for-windows-flutter
       - build-for-windows-sciter
     runs-on: ubuntu-latest
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     steps:
       - name: Download artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -1815,6 +1838,23 @@ jobs:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
           path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
 
+      - name: Package Digitalogic Connect for Android
+        if: ${{ inputs.connect-build }}
+        env:
+          SIGNED_APK: ${{ steps.sign-rustdesk.outputs.signedReleaseFile }}
+        shell: bash
+        run: |
+          mkdir -p connect-dist
+          apk="${SIGNED_APK:-signed-apk/rustdesk-${VERSION}-${{ matrix.job.arch }}.apk}"
+          cp "$apk" "connect-dist/digitalogic-connect-android-${{ matrix.job.arch }}.apk"
+      - name: Upload Digitalogic Connect Android
+        if: ${{ inputs.connect-build }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: connect-android-${{ matrix.job.arch }}
+          path: connect-dist/*.apk
+          if-no-files-found: error
+
       - name: Publish signed apk package
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
@@ -1836,7 +1876,7 @@ jobs:
   build-rustdesk-android-universal:
     needs: [build-rustdesk-android]
     name: build rustdesk android universal apk
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     runs-on: ubuntu-24.04
     env:
       reltype: release
@@ -2087,7 +2127,7 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         with:
           toolchain: ${{ env.RUST_VERSION }}
           targets: ${{ matrix.job.target }}
@@ -2104,7 +2144,7 @@ jobs:
           sed -i  "s/\[\"cdylib\", \"staticlib\", \"rlib\"\]/\[\"cdylib\"\]/g" Cargo.toml
 
       - name: Restore bridge files
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: bridge-artifact
@@ -2120,7 +2160,7 @@ jobs:
           echo "${user_base}/bin" >> "${GITHUB_PATH}"
 
       - name: Setup vcpkg with Github Actions binary cache
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
           vcpkgDirectory: /opt/artifacts/vcpkg
@@ -2129,13 +2169,13 @@ jobs:
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
-        if: ${{ !inputs.upload-artifact && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true') }}
+        if: ${{ !inputs.upload-artifact && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build) }}
         uses: ./.github/actions/vcpkg-cache-restore
         with:
           name: ${{ matrix.job.target }}
 
       - name: Install vcpkg dependencies
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         env:
           VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
         run: |
@@ -2157,13 +2197,13 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true') }}
+        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
 
       - name: Restore bridge files
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: bridge-artifact
@@ -2172,7 +2212,7 @@ jobs:
       # The container's meson is too old to build libdrmtap, so build it here from the pin in
       # build.py and hand the .so to the container below via DRMTAP_PREBUILT_DIR.
       - name: Build libdrmtap
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         run: |
           sudo apt-get install -y meson ninja-build pkg-config \
             libdrm-dev libegl1-mesa-dev libgles2-mesa-dev
@@ -2189,7 +2229,7 @@ jobs:
       - uses: rustdesk-org/run-on-arch-action@d3fcfbb632b84cf7f6bc772bfaaa2c2f4f8789a8 # no release tag; commit 2026-05-26
         name: Build rustdesk
         id: vcpkg
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         with:
           arch: ${{ matrix.job.arch }}
           distro: ${{ matrix.job.distro }}
@@ -2409,7 +2449,7 @@ jobs:
       # build.py can exit 0 on some inner failures, so check the artifact rather than the status:
       # the deb must carry libdrmtap and a binary that dlopens it.
       - name: Check the deb carries libdrmtap
-        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
+        if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build
         run: |
           set -euo pipefail
           # Resolve by glob, not from env.VERSION: build.py names the deb from Cargo.toml, so a
@@ -2455,6 +2495,26 @@ jobs:
         with:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
           path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
+
+      - name: Package Digitalogic Connect for Linux
+        if: ${{ inputs.connect-build }}
+        run: |
+          package="$RUNNER_TEMP/connect-package"
+          bundle="$RUNNER_TEMP/digitalogic-connect"
+          dpkg-deb -x "rustdesk-${VERSION}-${{ matrix.job.arch }}.deb" "$package"
+          mv "$package/usr/share/rustdesk" "$bundle"
+          mv "$bundle/rustdesk" "$bundle/digitalogicconnect"
+          cp LICENCE "$bundle/LICENCE"
+          cp res/icon.png "$bundle/digitalogic-connect.png"
+          mkdir -p connect-dist
+          tar -C "$RUNNER_TEMP" -czf "connect-dist/digitalogic-connect-linux-${{ matrix.job.arch }}.tar.gz" digitalogic-connect
+      - name: Upload Digitalogic Connect Linux
+        if: ${{ inputs.connect-build }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: connect-linux-${{ matrix.job.arch }}
+          path: connect-dist/*.tar.gz
+          if-no-files-found: error
 
       # only x86_64 for arch since we can not find newest arm64 docker image to build
       # old arch image does not make sense for arch since it is "arch" which always update to date
@@ -2513,7 +2573,7 @@ jobs:
   # the drm backend and libdrmtap, off until allow-drm-capture is on.
   # Built only when uploading (nightly, tags), as build-rustdesk-linux builds aarch64.
   build-rustdesk-linux-riscv64:
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     needs: [generate-bridge]
     name: build rustdesk linux riscv64
     runs-on: ubuntu-24.04
@@ -2800,7 +2860,7 @@ jobs:
           path: ${{ env.DEB }}
 
   build-rustdesk-linux-sciter:
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     needs: [validate-update-metadata-keys]
     runs-on: ${{ matrix.job.on }}
     name: build-rustdesk-linux-sciter ${{ matrix.job.target }}
@@ -3070,7 +3130,7 @@ jobs:
     name: Build appimage ${{ matrix.job.target }}
     needs: [build-rustdesk-linux]
     runs-on: ubuntu-22.04
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     strategy:
       fail-fast: false
       matrix:
@@ -3126,7 +3186,7 @@ jobs:
       - build-rustdesk-linux
       - build-rustdesk-linux-sciter
     runs-on: ${{ matrix.job.on }}
-    if: ${{ inputs.upload-artifact }}
+    if: ${{ !inputs.connect-build && (inputs.upload-artifact) }}
     strategy:
       fail-fast: false
       matrix:
@@ -3208,7 +3268,7 @@ jobs:
             flatpak/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak
 
   build-rustdesk-web:
-    if: False
+    if: ${{ !inputs.connect-build && (False) }}
     needs: [validate-update-metadata-keys]
     name: build-rustdesk-web
     runs-on: ubuntu-22.04
