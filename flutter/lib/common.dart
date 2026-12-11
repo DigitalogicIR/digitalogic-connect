@@ -647,6 +647,15 @@ final ButtonStyle flatButtonStyle = TextButton.styleFrom(
 const supportedLocales = [Locale('en'), Locale('fa')];
 const connectDisplayName = 'Digitalogic Connect';
 final _connectFonts = <String>{};
+const connectMdnsOption = 'allow-connect-mdns';
+const connectSsdpOption = 'allow-connect-ssdp';
+
+Future<void> syncAndroidConnectDiscovery() async {
+  if (!isAndroid) return;
+  await gFFI.invokeMethod('connect_discovery',
+      bind.mainGetOptionSync(key: connectMdnsOption) == 'Y' ||
+      bind.mainGetOptionSync(key: connectSsdpOption) == 'Y');
+}
 
 Future<void> loadConnectFonts() async {
   final assets = await AssetManifest.loadFromAssetBundle(rootBundle);

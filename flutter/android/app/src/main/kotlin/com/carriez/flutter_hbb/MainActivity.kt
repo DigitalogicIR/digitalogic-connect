@@ -290,6 +290,10 @@ class MainActivity : FlutterActivity() {
             if (documentPicker.handle(call, result)) return@setMethodCallHandler
             // make sure result will be invoked, otherwise flutter will await forever
             when (call.method) {
+                "connect_discovery" -> {
+                    (application as MainApplication).setConnectDiscovery(call.arguments == true)
+                    result.success(null)
+                }
                 "init_service" -> {
                     Intent(activity, MainService::class.java).also {
                         bindService(it, serviceConnection, Context.BIND_AUTO_CREATE)
@@ -1023,6 +1027,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onStop() {
+        (application as MainApplication).setConnectActivityVisible(false)
         super.onStop()
         val disableFloatingWindow = FFI.getLocalOption("disable-floating-window") == "Y"
         if (!disableFloatingWindow && MainService.isReady) {
@@ -1032,6 +1037,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as MainApplication).setConnectActivityVisible(true)
         stopService(Intent(this, FloatingWindowService::class.java))
     }
 }

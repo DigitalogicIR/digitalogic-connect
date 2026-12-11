@@ -75,8 +75,14 @@ pub(super) fn start_listening() -> ResultType<()> {
 
 #[tokio::main(flavor = "current_thread")]
 pub async fn discover() -> ResultType<()> {
-    let sockets = send_query()?;
-    let rx = spawn_wait_responses(sockets);
+    let (tx, rx) = unbounded_channel::<config::DiscoveryPeer>();
+    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+    crate::connect_discovery::browse(&tx, &Config::get_id());
+    match send_query() {
+        Ok(sockets) => spawn_wait_responses(sockets, &tx),
+        Err(err) => log::debug!("LAN broadcast unavailable: {err}"),
+    }
+    drop(tx);
     handle_received_peers(rx).await?;
 
     log::info!("discover ping done");
@@ -295,8 +301,7 @@ fn wait_response(
     Ok(())
 }
 
-fn spawn_wait_responses(sockets: Vec<UdpSocket>) -> UnboundedReceiver<config::DiscoveryPeer> {
-    let (tx, rx) = unbounded_channel::<_>();
+fn spawn_wait_responses(sockets: Vec<UdpSocket>, tx: &UnboundedSender<config::DiscoveryPeer>) {
     for socket in sockets {
         let tx_clone = tx.clone();
         std::thread::spawn(move || {
@@ -307,7 +312,10 @@ fn spawn_wait_responses(sockets: Vec<UdpSocket>) -> UnboundedReceiver<config::Di
             ));
         });
     }
-    rx
+}
+
+fn lan_discovery_ip(address: &str) -> Option<IpAddr> {
+    address.parse::<IpAddr>().ok().or_else(|| address.parse::<SocketAddr>().ok().map(|a| a.ip()))
 }
 
 async fn handle_received_peers(mut rx: UnboundedReceiver<config::DiscoveryPeer>) -> ResultType<()> {
@@ -323,10 +331,27 @@ async fn handle_received_peers(mut rx: UnboundedReceiver<config::DiscoveryPeer>)
             data = rx.recv() => match data {
                 Some(mut peer) => {
                     let in_response_set = !response_set.insert(peer.id.clone());
-                    if let Some(pos) = peers.iter().position(|x| x.is_same_peer(&peer) ) {
-                        let peer1 = peers.remove(pos);
+                    if let Some(pos) = peers.iter().position(|x| {
+                        x.is_same_peer(&peer) || (x.id == peer.id
+                            && (x.username.is_empty() || peer.username.is_empty())
+                            && peer.ip_mac.keys().any(|address| x.ip_mac.keys().any(|existing| {
+                                lan_discovery_ip(existing) == lan_discovery_ip(address)
+                            })))
+                    }) {
+                        let previous = peers.remove(pos);
+                        if peer.username.is_empty() && !previous.username.is_empty() {
+                            peer.username = previous.username;
+                            peer.platform = previous.platform;
+                            peer.hostname = previous.hostname;
+                        }
                         if in_response_set {
-                            peer.ip_mac.extend(peer1.ip_mac);
+                            for (address, mac) in previous.ip_mac {
+                                if !mac.is_empty() {
+                                    peer.ip_mac.insert(address, mac);
+                                } else {
+                                    peer.ip_mac.entry(address).or_default();
+                                }
+                            }
                             peer.online = true;
                         }
                     }

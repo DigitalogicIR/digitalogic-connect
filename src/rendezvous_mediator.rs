@@ -337,6 +337,8 @@ impl RendezvousMediator {
         let start_lan_listening = true;
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let start_lan_listening = crate::platform::is_installed();
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+        crate::connect_discovery::start_advertising();
         if start_lan_listening {
             std::thread::spawn(move || {
                 allow_err!(super::lan::start_listening());
@@ -1420,6 +1422,10 @@ async fn direct_server(server: ServerPtr) {
             port = get_direct_port();
             match hbb_common::tcp::listen_any(port as _).await {
                 Ok(l) => {
+                    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+                    if let Ok(endpoint) = l.local_addr() {
+                        crate::connect_discovery::set_listener_port(endpoint.port());
+                    }
                     listener = Some(l);
                     log::info!(
                         "Direct server listening on: {:?}",
@@ -1444,6 +1450,8 @@ async fn direct_server(server: ServerPtr) {
         }
         if let Some(l) = listener.as_mut() {
             if disabled || port != get_direct_port() {
+                #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+                crate::connect_discovery::set_listener_port(0);
                 log::info!("Exit direct access listen");
                 listener = None;
                 continue;

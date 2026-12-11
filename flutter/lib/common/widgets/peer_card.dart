@@ -1170,6 +1170,42 @@ class DiscoveredPeerCard extends BasePeerCard {
     final List favs = (await bind.mainGetFav()).toList();
 
     final menuItems = await _buildConnectionMenuItems(context);
+    if (peer.lanEndpoint.isNotEmpty && !isWeb) {
+      menuItems.add(MenuEntryButton<String>(
+        childBuilder: (style) => Text(
+            translate('Connect directly over LAN'), style: style),
+        padding: menuPadding,
+        dismissOnClicked: true,
+        proc: () async {
+          final proceed = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(translate('Connect directly over LAN')),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(peer.lanEndpoint, textDirection: TextDirection.ltr),
+                  Text(translate('The LAN address is unverified and the session may be unencrypted.')),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(translate('Cancel')),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(translate('Connect')),
+                ),
+              ],
+            ),
+          );
+          if (proceed == true && context.mounted) {
+            connect(context, 'lan:${peer.lanEndpoint}');
+          }
+        },
+      ));
+    }
     menuItems.add(MenuEntryDivider());
     menuItems.add(_wolAction(peer.id));
     if (isWindows) {

@@ -15,6 +15,8 @@ mod server;
 pub use self::server::*;
 mod client;
 mod connect_target;
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+mod connect_discovery;
 mod lan;
 #[cfg(not(any(target_os = "ios")))]
 mod rendezvous_mediator;

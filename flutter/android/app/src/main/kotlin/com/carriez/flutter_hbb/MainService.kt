@@ -238,6 +238,7 @@ class MainService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        (application as MainApplication).setConnectHostActive(true)
         Log.d(logTag,"MainService onCreate, sdk int:${Build.VERSION.SDK_INT} reuseVirtualDisplay:$reuseVirtualDisplay")
         FFI.init(this)
         HandlerThread("Service", Process.THREAD_PRIORITY_BACKGROUND).apply {
@@ -260,6 +261,7 @@ class MainService : Service() {
     }
 
     override fun onDestroy() {
+        (application as MainApplication).setConnectHostActive(false)
         checkMediaPermission()
         stopService(Intent(this, FloatingWindowService::class.java))
         super.onDestroy()

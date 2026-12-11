@@ -874,6 +874,13 @@ pub fn get_lan_peers() -> Vec<HashMap<&'static str, String>> {
                 ("username", peer.username.clone()),
                 ("hostname", peer.hostname.clone()),
                 ("platform", peer.platform.clone()),
+                ("lan_endpoint", {
+                    let mut endpoints = peer.ip_mac.keys().filter_map(|s| s.parse::<std::net::SocketAddrV4>().ok());
+                    match (peer.online, endpoints.next(), endpoints.next()) {
+                        (true, Some(endpoint), None) => endpoint.to_string(),
+                        _ => String::new(),
+                    }
+                }),
             ])
         })
         .collect()

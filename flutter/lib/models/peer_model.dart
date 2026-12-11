@@ -11,6 +11,7 @@ class Peer {
   String password; // shared ab password
   String username; // pc username
   String hostname;
+  final String lanEndpoint;
   String platform;
   String alias;
   List<dynamic> tags;
@@ -36,6 +37,7 @@ class Peer {
         password = json['password'] ?? '',
         username = json['username'] ?? '',
         hostname = json['hostname'] ?? '',
+        lanEndpoint = json['lan_endpoint'] is String ? json['lan_endpoint'] : '',
         platform = json['platform'] ?? '',
         alias = json['alias'] ?? '',
         tags = json['tags'] ?? [],
@@ -99,6 +101,7 @@ class Peer {
     required this.password,
     required this.username,
     required this.hostname,
+    this.lanEndpoint = '',
     required this.platform,
     required this.alias,
     required this.tags,
@@ -134,6 +137,7 @@ class Peer {
         password == other.password &&
         username == other.username &&
         hostname == other.hostname &&
+        lanEndpoint == other.lanEndpoint &&
         platform == other.platform &&
         alias == other.alias &&
         tags.equals(other.tags) &&
@@ -152,6 +156,7 @@ class Peer {
         password: other.password,
         username: other.username,
         hostname: other.hostname,
+        lanEndpoint: other.lanEndpoint,
         platform: other.platform,
         alias: other.alias,
         tags: other.tags.toList(),

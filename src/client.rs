@@ -436,11 +436,29 @@ impl Client {
         if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
             bail!("Incoming only mode");
         }
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "android"))]
+        if let Some(address) = peer.strip_prefix("lan:") {
+            let endpoint = address.parse::<std::net::SocketAddrV4>()?;
+            if !crate::connect_discovery::is_on_lan(endpoint) {
+                bail!("This endpoint is no longer on the local network");
+            }
+            return Ok((
+                (
+                    connect_tcp_local(SocketAddr::V4(endpoint), None, CONNECT_TIMEOUT).await?,
+                    true,
+                    None,
+                    None,
+                    "LAN",
+                ),
+                (0, String::new()),
+                false,
+            ));
+        }
         let direct_endpoint = if hbb_common::is_ip_str(peer) {
             Some(check_port(peer, RELAY_PORT + 1))
         } else if hbb_common::is_domain_port_str(peer) {
             Some(peer.to_owned())
-        } else if config::Config::get_option("connect-hostnames") != "N" {
+        } else if config::Config::get_option("allow-connect-hostnames") == "Y" {
             crate::connect_target::direct_hostname(peer, RELAY_PORT + 1)
         } else {
             None

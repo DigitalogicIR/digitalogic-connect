@@ -391,7 +391,27 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               }));
             })
     ];
+    SettingsTile connectDiscoveryTile(String key, String title) {
+      return SettingsTile.switchTile(
+        title: Text(translate(title)),
+        initialValue: option2bool(key, bind.mainGetOptionSync(key: key)),
+        onToggle: isOptionFixed(key) ? null : (enabled) async {
+          await bind.mainSetOption(key: key, value: bool2option(key, enabled));
+          await syncAndroidConnectDiscovery();
+          if (mounted) setState(() {});
+        },
+      );
+    }
+
     final List<AbstractSettingsTile> shareScreenTiles = [
+      if (isAndroid) ...[
+        connectDiscoveryTile(
+          connectMdnsOption, 'Discover Connect devices with mDNS and DNS-SD'),
+        connectDiscoveryTile(
+          connectSsdpOption, 'Discover Connect devices with SSDP'),
+        connectDiscoveryTile(
+          'allow-connect-hostnames', 'Allow direct hostname connections'),
+      ],
       SettingsTile.switchTile(
         title: Text(translate('Deny LAN discovery')),
         initialValue: _denyLANDiscovery,
