@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     ffi::c_void,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     ops::Deref,
     str::FromStr,
     sync::{
@@ -390,6 +390,7 @@ impl Client {
         debug_assert!(peer == interface.get_id());
         interface.update_direct(None);
         interface.update_received(false);
+        interface.get_lch().write().unwrap().direct_login_address = None;
         match Self::_start(peer, key, token, conn_type, interface.clone()).await {
             Err(err) => {
                 let err_str = err.to_string();
@@ -442,14 +443,18 @@ impl Client {
             if !crate::connect_discovery::is_on_lan(endpoint) {
                 bail!("This endpoint is no longer on the local network");
             }
+            let stream = Stream::Tcp(
+                hbb_common::tcp::FramedStream::new(
+                    SocketAddr::V4(endpoint),
+                    None,
+                    CONNECT_TIMEOUT,
+                )
+                .await?,
+            );
+            interface.get_lch().write().unwrap().direct_login_address =
+                Some(IpAddr::V4(*endpoint.ip()));
             return Ok((
-                (
-                    connect_tcp_local(SocketAddr::V4(endpoint), None, CONNECT_TIMEOUT).await?,
-                    true,
-                    None,
-                    None,
-                    "LAN",
-                ),
+                (stream, true, None, None, "LAN"),
                 (0, String::new()),
                 false,
             ));
@@ -458,8 +463,6 @@ impl Client {
             Some(check_port(peer, RELAY_PORT + 1))
         } else if hbb_common::is_domain_port_str(peer) {
             Some(peer.to_owned())
-        } else if config::Config::get_option("allow-connect-hostnames") == "Y" {
-            crate::connect_target::direct_hostname(peer, RELAY_PORT + 1)
         } else {
             None
         };
@@ -475,6 +478,26 @@ impl Client {
                 (0, "".to_owned()),
                 false,
             ));
+        }
+        if config::Config::get_option("allow-connect-hostnames") == "Y" {
+            if let Some(endpoint) = crate::connect_target::direct_hostname(peer, RELAY_PORT + 1) {
+                let mut last_error = None;
+                for address in tokio::net::lookup_host(&endpoint).await? {
+                    match hbb_common::tcp::FramedStream::new(address, None, CONNECT_TIMEOUT).await {
+                        Ok(stream) => {
+                            interface.get_lch().write().unwrap().direct_login_address =
+                                Some(address.ip());
+                            return Ok((
+                                (Stream::Tcp(stream), true, None, None, "Direct address"),
+                                (0, String::new()),
+                                false,
+                            ));
+                        }
+                        Err(error) => last_error = Some(error),
+                    }
+                }
+                return Err(last_error.unwrap_or_else(|| anyhow!("No address for {endpoint}")));
+            }
         }
 
         let other_server = interface.get_lch().read().unwrap().other_server.clone();
@@ -2879,6 +2902,7 @@ pub struct LoginConfigHandler {
     // The peer-scoped part of it, and the only part that may be written back to the peer.
     pub peer_relay: bool,
     pub direct: Option<bool>,
+    direct_login_address: Option<IpAddr>,
     pub received: bool,
     switch_uuid: Option<String>,
     #[cfg(feature = "flutter")]
@@ -3871,7 +3895,10 @@ impl LoginConfigHandler {
             Default::default()
         };
         let mut lr = LoginRequest {
-            username: pure_id,
+            username: self
+                .direct_login_address
+                .map(crate::connect_target::direct_login_username)
+                .unwrap_or(pure_id),
             password: password.into(),
             my_id,
             my_name: display_name,
