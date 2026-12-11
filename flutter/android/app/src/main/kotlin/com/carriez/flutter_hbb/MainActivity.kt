@@ -292,7 +292,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "connect_discovery" -> {
                     (application as MainApplication).setConnectDiscovery(call.arguments == true)
-                    result.success(null)
+                    result.success(true)
                 }
                 "init_service" -> {
                     Intent(activity, MainService::class.java).also {
