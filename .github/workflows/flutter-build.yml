@@ -379,7 +379,7 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+        if: ${{ !inputs.upload-artifact && (github.ref == 'refs/heads/master' || (inputs.connect-build && github.ref == 'refs/heads/connect/stable')) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
@@ -753,7 +753,7 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+        if: ${{ !inputs.upload-artifact && (github.ref == 'refs/heads/master' || (inputs.connect-build && github.ref == 'refs/heads/connect/stable')) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
@@ -1203,7 +1203,7 @@ jobs:
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+        if: ${{ !inputs.upload-artifact && (github.ref == 'refs/heads/master' || (inputs.connect-build && github.ref == 'refs/heads/connect/stable')) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
@@ -1713,7 +1713,7 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+        if: ${{ !inputs.upload-artifact && (github.ref == 'refs/heads/master' || (inputs.connect-build && github.ref == 'refs/heads/connect/stable')) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
@@ -2206,7 +2206,7 @@ jobs:
         shell: bash
 
       - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build) }}
+        if: ${{ !inputs.upload-artifact && (github.ref == 'refs/heads/master' || (inputs.connect-build && github.ref == 'refs/heads/connect/stable')) && (matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true' || inputs.connect-build) }}
         uses: ./.github/actions/vcpkg-cache-save
         with:
           name: ${{ matrix.job.target }}
