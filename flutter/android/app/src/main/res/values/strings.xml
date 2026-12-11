@@ -1,4 +1,6 @@
 <resources>
+    <string name="connect_started">Digitalogic Connect is running</string>
+    <string name="connect_service">Digitalogic Connect service</string>
     <string name="app_name">Digitalogic Connect</string>
     <string name="input_service_name">Digitalogic Connect Input</string>
     <string name="accessibility_service_description">Allow other devices to control your phone using virtual touch, when Digitalogic Connect screen sharing is established</string>

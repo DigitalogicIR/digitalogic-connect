@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="connect_started">دیجیتالاجیک کانکت در حال اجرا است</string>
+    <string name="connect_service">سرویس دیجیتالاجیک کانکت</string>
     <string name="input_service_name">کنترل ورودی دیجیتالاجیک کانکت</string>
     <string name="accessibility_service_description">پس از تأیید اشتراک‌گذاری صفحه، به دستگاه‌های دیگر اجازه می‌دهد گوشی شما را از راه دور کنترل کنند.</string>
     <string name="foreground_service_special_use_subtype">پس از تأیید کاربر، سرویس اتصال از راه دور و اعلان‌های آن را فعال نگه می‌دارد.</string>

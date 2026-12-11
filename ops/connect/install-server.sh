@@ -6,7 +6,7 @@ digest=0565c41affe6c3f409b0bddfaf5a24ccbf3f64f5f8e3fec250b69a0d5f6bdbcf
 app=/opt/digitalogic-connect
 state=/var/lib/digitalogic-connect
 conf=/etc/digitalogic-connect
-domain=${1:?Usage: install-server.sh rendezvous-hostname}
+domain=${1:?Usage: install-server.sh relay-hostname}
 [[ "$domain" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$ ]]
 [[ "$(uname -m)" == x86_64 ]]
 

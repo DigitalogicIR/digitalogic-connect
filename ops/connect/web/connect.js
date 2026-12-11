@@ -28,8 +28,8 @@ async function preferredFile() {
 async function loadDownloads() {
   const response = await fetch('/downloads/manifest.json', { cache: 'no-store' });
   if (!response.ok) return;
-  const { files, version } = await response.json();
-  if (!Array.isArray(files) || typeof version !== 'string') return;
+  const { files, version, channel } = await response.json();
+  if (!Array.isArray(files) || !/^[a-z0-9][a-z0-9._-]{0,62}$/.test(version)) return;
   const preferred = await preferredFile();
   const ordered = [...files].sort((a, b) => Number(b?.name === preferred) - Number(a?.name === preferred));
   for (const file of ordered) {
@@ -37,7 +37,7 @@ async function loadDownloads() {
     if (!/^digitalogic-connect-[a-z0-9._-]+$/.test(file.name) ||
         !/^[a-f0-9]{64}$/.test(file.sha256)) continue;
     const link = document.createElement('a');
-    link.href = '/downloads/' + file.name;
+    link.href = '/downloads/' + version + '/' + file.name;
     link.textContent = file.name;
     link.dir = 'ltr';
     const checksum = document.createElement('code');
@@ -54,7 +54,9 @@ async function loadDownloads() {
     list.append(item);
   }
   if (list.childElementCount) {
-    status.textContent = (persian ? 'نسخهٔ ' : 'Release ') + version;
+    const label = channel === 'preview' ? (persian ? 'نسخهٔ آزمایشی ' : 'Preview ') :
+      (persian ? 'نسخهٔ ' : 'Release ');
+    status.textContent = label + version;
   }
 }
 loadDownloads().catch(() => {});
