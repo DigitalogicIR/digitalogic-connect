@@ -68,6 +68,9 @@ h2 { color: var(--ink); font-size: clamp(1.35rem, 2.9vw, 1.75rem); font-weight: 
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.2rem; margin-block-end: 1rem; }
 #status { max-inline-size: 100%; color: var(--muted); overflow-wrap: anywhere; font-size: .9rem; }
 #status bdi { color: var(--ink); font-weight: 700; }
+#status bdi, .file-action bdi, .checksums summary, .checksums dt {
+  font-family: "Connect Yekan", system-ui, sans-serif;
+}
 .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .9rem; list-style: none; padding: 0; }
 .platform-card { min-inline-size: 0; padding: 1.15rem; border: 1px solid var(--line); border-radius: .95rem; background: var(--card); box-shadow: 0 4px 14px #253c6410; }
 .platform-card h3 { margin-block-end: .75rem; font-size: 1.28rem; font-weight: 800; }
