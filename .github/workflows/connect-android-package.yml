@@ -1,0 +1,95 @@
+name: Repackage Digitalogic Connect for Android
+on:
+  workflow_dispatch:
+    inputs:
+      native-run:
+        description: Run containing the Rust and Flutter bridge artifacts
+        type: string
+        required: true
+      native-commit:
+        description: Commit of the native artifacts
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'DigitalogicIR/digitalogic-connect'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, abi: arm64-v8a, platform: android-arm64, rust: aarch64-linux-android, sysroot: aarch64-linux-android }
+          - { arch: armv7, abi: armeabi-v7a, platform: android-arm, rust: armv7-linux-androideabi, sysroot: arm-linux-androideabi }
+          - { arch: x86_64, abi: x86_64, platform: android-x64, rust: x86_64-linux-android, sysroot: x86_64-linux-android }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify native source and artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN: ${{ inputs.native-run }}
+          NATIVE_COMMIT: ${{ inputs.native-commit }}
+          RUST_TRIPLE: ${{ matrix.rust }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_RUN" =~ ^[0-9]+$ ]]
+          [[ "$NATIVE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN" --jq .head_sha)
+          test "$actual" = "$NATIVE_COMMIT"
+          git diff --quiet "$NATIVE_COMMIT" HEAD -- src libs Cargo.toml Cargo.lock build.rs
+          for (( attempt=0; attempt<12; attempt++ )); do
+            artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN/artifacts" --jq '.artifacts[].name')
+            if grep -Fxq "librustdesk.so.$RUST_TRIPLE" <<< "$artifacts"; then exit 0; fi
+            sleep 15
+          done
+          echo "Native artifact is unavailable for $RUST_TRIPLE" >&2
+          exit 1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.native-run }}
+          name: bridge-artifact
+          path: ./
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.native-run }}
+          name: librustdesk.so.${{ matrix.rust }}
+          path: native/
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779
+        with:
+          ndk-version: r28c
+          add-to-path: true
+      - name: Build and lint the APK
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+          ABI: ${{ matrix.abi }}
+          FLUTTER_TARGET: ${{ matrix.platform }}
+          SDK_TRIPLE: ${{ matrix.sysroot }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          jni="flutter/android/app/src/main/jniLibs/$ABI"
+          mkdir -p "$jni" connect-dist
+          cp native/liblibrustdesk.so "$jni/librustdesk.so"
+          cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$SDK_TRIPLE/libc++_shared.so" "$jni/"
+          sed -i 's/signingConfigs.release/signingConfigs.debug/g' flutter/android/app/build.gradle
+          cd flutter
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --target-platform "$FLUTTER_TARGET" --split-per-abi
+          cp "build/app/outputs/flutter-apk/app-$ABI-release.apk" "../connect-dist/digitalogic-connect-android-$ARCH.apk"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: connect-android-${{ matrix.arch }}
+          path: connect-dist/*.apk
+          if-no-files-found: error
