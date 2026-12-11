@@ -1,3 +1,30 @@
+<img src="res/icon.png" alt="" width="56">
+
+# Digitalogic Connect
+
+Digitalogic Connect is a RustDesk-based remote desktop client for Digitalogic devices and support sessions. The client offers English and Persian with left-to-right and right-to-left layouts.
+
+[Download · English](https://downloads.connect.digitalogic.ir/) · [دانلود · فارسی](https://downloads.connect.digitalogic.ir/fa.html) · [SHA-256 manifest](https://downloads.connect.digitalogic.ir/downloads/manifest.json)
+
+The download site serves the current preview for Windows, Linux, and Android. The [PowerShell downloader](https://downloads.connect.digitalogic.ir/get-connect.ps1) selects a Windows architecture. The [Bash downloader](https://downloads.connect.digitalogic.ir/get-connect.sh) detects the Linux architecture and accepts an explicit Android architecture. Both verify the downloaded file against the release manifest.
+
+## Connection routes
+
+- **Direct LAN.** Opt in to mDNS/DNS-SD or SSDP and enable direct access and LAN visibility on a device you want to advertise. Choose **Connect directly over LAN** for a discovered device on the local subnet. A direct address or discovery session can be unencrypted. The client shows the route and asks before continuing where end-to-end encryption cannot be verified.
+- **Direct peer.** A device-ID connection asks the rendezvous server to introduce the two devices. The client attempts direct transport, including the local route where available.
+- **Relay.** If direct transport fails or a relay is requested, the relay carries the session. The connection indicator reports transport and encryption separately.
+
+The shipped configuration uses `id.connect.digitalogic.ir` for rendezvous and `relay.connect.digitalogic.ir` for relay. Server access is limited to enrolled network sources. The **Allow direct hostname connections** option accepts a full hostname or an explicit short name such as `host:desk-01`. Use `hostname:port` when you need a specific port.
+
+## Source and builds
+
+- The [client workflows](.github/workflows/connect-build.yml) build from `connect/stable`. The [upstream workflow](.github/workflows/connect-upstream.yml) fast-forwards `master` to RustDesk upstream and reports new stable releases. Product patches are reviewed before they move to a new base.
+- The [server installer](ops/connect/install-server.sh) installs the pinned RustDesk Server build and its network access policy. [Release publishing](ops/connect/publish-release.py) writes immutable versioned artifacts and the active checksum manifest.
+- The [font staging tool](ops/connect/stage-fonts.py) accepts approved YekanBakh VF and Intra font files for private builds. The standard preview uses system fonts.
+
+<details>
+<summary>Upstream RustDesk documentation</summary>
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
@@ -179,4 +206,6 @@ Please ensure that you run these commands from the root of the RustDesk reposito
 ![File Transfer](https://github.com/rustdesk/rustdesk/assets/28412477/39511ad3-aa9a-4f8c-8947-1cce286a46ad)
 
 ![TCP Tunneling](https://github.com/rustdesk/rustdesk/assets/28412477/78e8708f-e87e-4570-8373-1360033ea6c5)
+
+</details>
 
