@@ -3,9 +3,9 @@ name: Build the flutter version of the RustDesk
 on:
   workflow_call:
     inputs:
-      connect-windows-arm:
-        type: boolean
-        default: false
+      connect-windows-target:
+        type: string
+        default: all
       connect-build:
         type: boolean
         default: false
@@ -196,7 +196,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        exclude: ${{ fromJSON(inputs.connect-windows-arm && '[{"job":{"arch":"x86_64"}}]' || '[]') }}
+        exclude: ${{ fromJSON(inputs.connect-windows-target == 'windows-arm64' && '[{"job":{"arch":"x86_64"}}]' || inputs.connect-windows-target == 'windows-x64' && '[{"job":{"arch":"aarch64"}}]' || '[]') }}
         job:
           # - { target: i686-pc-windows-msvc        , os: windows-2022                  }
           # - { target: x86_64-pc-windows-gnu       , os: windows-2022                  }
@@ -1546,7 +1546,7 @@ jobs:
           files: rustdesk-${{ env.VERSION }}-unsigned.tar.gz
 
   build-rustdesk-android:
-    if: ${{ !inputs.connect-windows-arm }}
+    if: ${{ inputs.connect-windows-target == 'all' }}
     needs: [generate-bridge]
     name: build rustdesk android apk ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
@@ -2078,7 +2078,7 @@ jobs:
             signed-apk/rustdesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
   build-rustdesk-linux:
-    if: ${{ !inputs.connect-windows-arm }}
+    if: ${{ inputs.connect-windows-target == 'all' }}
     needs: [generate-bridge]
     name: build rustdesk linux ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}

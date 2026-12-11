@@ -4,6 +4,28 @@ use std::ops::Deref;
 mod en;
 mod fa;
 
+// Keep upstream translation checks without shipping additional language tables.
+#[cfg(test)]
+mod ca;
+#[cfg(test)]
+mod da;
+#[cfg(test)]
+mod el;
+#[cfg(test)]
+mod es;
+#[cfg(test)]
+mod hr;
+#[cfg(test)]
+mod nl;
+#[cfg(test)]
+mod ru;
+#[cfg(test)]
+mod sc;
+#[cfg(test)]
+mod uk;
+#[cfg(test)]
+mod vi;
+
 pub const LANGS: &[(&str, &str)] = &[("en", "English"), ("fa", "فارسی")];
 
 pub(crate) fn cjk_ui_unavailable() -> bool {
