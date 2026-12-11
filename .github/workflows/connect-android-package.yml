@@ -94,6 +94,8 @@ jobs:
           export CONNECT_RUSTLS_ANDROID_MAVEN="$RUNNER_TEMP/$crate/maven"
           test -d "$CONNECT_RUSTLS_ANDROID_MAVEN"
           sed -i 's/signingConfigs.release/signingConfigs.debug/g' flutter/android/app/build.gradle
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g/' flutter/android/gradle.properties
+          printf '\norg.gradle.workers.max=2\n' >> flutter/android/gradle.properties
           cd flutter
           flutter pub get --enforce-lockfile
           flutter build apk --release --target-platform "$FLUTTER_TARGET" --split-per-abi
