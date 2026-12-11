@@ -124,6 +124,7 @@ Future<void> initEnv(String appType) async {
   // for convenience, use global FFI on mobile platform
   // focus on multi-ffi on desktop first
   await initGlobalFFI();
+  await loadConnectFonts();
   // await Firebase.initializeApp();
   _registerEventHandler();
   // Update the system theme.
@@ -361,8 +362,8 @@ void _runApp(
       navigatorKey: globalKey,
       debugShowCheckedModeBanner: false,
       title: title,
-      theme: MyTheme.lightTheme,
-      darkTheme: MyTheme.darkTheme,
+      theme: connectTheme(MyTheme.lightTheme),
+      darkTheme: connectTheme(MyTheme.darkTheme),
       themeMode: themeMode,
       home: home,
       localizationsDelegates: const [
@@ -497,8 +498,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           navigatorKey: globalKey,
           debugShowCheckedModeBanner: false,
           title: connectDisplayName,
-          theme: MyTheme.lightTheme,
-          darkTheme: MyTheme.darkTheme,
+          theme: connectTheme(MyTheme.lightTheme),
+          darkTheme: connectTheme(MyTheme.darkTheme),
           themeMode: MyTheme.currentThemeMode(),
           home: isDesktop
               ? const DesktopTabPage()

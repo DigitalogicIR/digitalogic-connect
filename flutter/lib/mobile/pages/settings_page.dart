@@ -1150,6 +1150,7 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
           });
           await bind.mainSetLocalOption(key: kCommConfKeyLang, value: v);
           await Get.updateLocale(connectLocale());
+          Get.changeTheme(connectTheme(MyTheme.currentThemeMode() == ThemeMode.dark ? MyTheme.darkTheme : MyTheme.lightTheme));
           HomePage.homeKey.currentState?.refreshPages();
           Future.delayed(Duration(milliseconds: 200), close);
         }

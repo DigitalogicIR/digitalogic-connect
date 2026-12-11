@@ -646,6 +646,31 @@ final ButtonStyle flatButtonStyle = TextButton.styleFrom(
 
 const supportedLocales = [Locale('en'), Locale('fa')];
 const connectDisplayName = 'Digitalogic Connect';
+final _connectFonts = <String>{};
+
+Future<void> loadConnectFonts() async {
+  final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
+  for (final (family, filename) in const [
+    ('ConnectYekanBakhVF', 'ConnectYekanBakhVF.ttf'),
+    ('ConnectIntra', 'ConnectIntra.ttf'),
+  ]) {
+    final path = 'assets/$filename';
+    if (assets.listAssets().contains(path) && _connectFonts.add(family)) {
+      final loader = FontLoader(family)..addFont(rootBundle.load(path));
+      await loader.load();
+    }
+  }
+}
+
+ThemeData connectTheme(ThemeData base) {
+  final family =
+      connectLocale().languageCode == 'fa' ? 'ConnectYekanBakhVF' : 'ConnectIntra';
+  if (!_connectFonts.contains(family)) return base;
+  return base.copyWith(
+    textTheme: base.textTheme.apply(fontFamily: family),
+    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: family),
+  );
+}
 
 Locale connectLocale() {
   final saved = bind.mainGetLocalOption(key: kCommConfKeyLang);

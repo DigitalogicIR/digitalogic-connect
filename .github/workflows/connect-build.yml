@@ -16,7 +16,7 @@ permissions:
   actions: read
 concurrency:
   group: connect-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     if: github.repository == 'DigitalogicIR/digitalogic-connect'

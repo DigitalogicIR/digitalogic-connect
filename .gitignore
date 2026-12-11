@@ -61,3 +61,7 @@ flutter/web/
 # Local git worktrees
 .worktrees/
 flutter/*.sh
+
+/flutter/assets/ConnectYekanBakhVF.ttf
+/flutter/assets/ConnectIntra.ttf
+/flutter/assets/ConnectFontLicense.txt

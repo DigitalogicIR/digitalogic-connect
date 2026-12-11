@@ -2518,8 +2518,9 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 pub fn load_custom_client() {
     // Set the application identity before any desktop/mobile config is loaded.
     *config::APP_NAME.write().unwrap() = "DigitalogicConnect".to_owned();
-    *config::PROD_RENDEZVOUS_SERVER.write().unwrap() = "connect.digitalogic.ir".to_owned();
+    *config::PROD_RENDEZVOUS_SERVER.write().unwrap() = "id.connect.digitalogic.ir".to_owned();
     config::DEFAULT_SETTINGS.write().unwrap().extend([
+        ("relay-server".to_owned(), "relay.connect.digitalogic.ir".to_owned()),
         ("key".to_owned(), "RK+5g7uClwZMKjbSSsyJdAZAmnMykrlILwY+Om3oF84=".to_owned()),
         ("enable-lan-discovery".to_owned(), "N".to_owned()),
     ]);

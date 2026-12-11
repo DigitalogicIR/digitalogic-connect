@@ -1,0 +1,28 @@
+name: Track RustDesk upstream
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 3 * * *'
+permissions:
+  contents: write
+jobs:
+  track:
+    if: github.repository == 'DigitalogicIR/digitalogic-connect'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+      - name: Advance the upstream branch and report the current stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch https://github.com/rustdesk/rustdesk.git master:refs/remotes/rustdesk/master
+          git fetch origin master:refs/remotes/origin/master
+          git merge-base --is-ancestor origin/master rustdesk/master
+          git push origin refs/remotes/rustdesk/master:refs/heads/master
+          latest=$(gh api repos/rustdesk/rustdesk/releases/latest --jq .tag_name)
+          printf 'Latest RustDesk stable release: %s\n\nUpstream master: %s\n' \
+              "$latest" "$(git rev-parse rustdesk/master)" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nConnect base: %s\n' "$(cat ops/connect/upstream-base)" >> "$GITHUB_STEP_SUMMARY"
