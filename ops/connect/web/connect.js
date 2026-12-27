@@ -215,6 +215,10 @@ function display(release, files, info) {
   $('downloads').replaceChildren(content);
   $('status').replaceChildren(release.channel === 'preview' ? tr('نسخهٔ آزمایشی ','Preview ') : tr('نسخهٔ ','Release '),el('bdi','',release.version));
   $('manifest').hidden = true;
+  // Enhanced guidance must never block the native package links.
+  import('./advisor.mjs?v=1227b').then(({setupAdvisor}) => {
+    setupAdvisor({files,release,best,info,openPackage,platforms,archNames,el,size,tr,icon});
+  }).catch(() => { $('advisor').hidden = true; });
   const label = platforms[info.platform]?.[0];
   if (best) {
     $('device').replaceChildren(tr('پیشنهاد برای این دستگاه','Suggested for this device')+' · ',el('bdi','',archNames[best.arch]),' · '+size(best.bytes));

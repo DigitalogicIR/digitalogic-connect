@@ -11,8 +11,8 @@
 <link rel="alternate" hreflang="en" href="https://connect.digitalogic.ir/">
 <link rel="icon" href="/icon.png">
 <link rel="preload" href="https://media.digitalogic.ir/2026/07/yekanbakh-vf/YekanBakhFaNum-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/connect.css?v=1227">
-<script type="module" src="/connect.js?v=1227"></script>
+<link rel="stylesheet" href="/connect.css?v=1227b">
+<script type="module" src="/connect.js?v=1227b"></script>
 </head>
 <body>
 <header class="wrap top">
@@ -37,6 +37,7 @@
   </div>
   <img class="illustration" src="/devices.svg" alt="" width="680" height="484" fetchpriority="high">
  </section>
+ <div class="release-summary" id="release-summary" hidden></div>
  <section id="packages">
   <div class="heading"><h2>دانلود برای دستگاه شما</h2><p id="status" role="status">در حال بررسی نسخه‌ها…</p></div>
   <div id="downloads" class="grid"></div>
@@ -44,6 +45,11 @@
   <button id="retry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></svg>تلاش دوباره</button></div>
   <div class="access"><div><a href="#faq">کدام معماری را بگیرم؟</a><span> · </span><a href="#cli">دانلود با خط فرمان</a></div>
    <details class="phone"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 4h3m4 0h.01"/></svg>باز کردن روی گوشی</summary><img src="/qr-fa.svg" width="185" height="185" loading="lazy" alt="کد QR همین صفحه"></details></div>
+ </section>
+ <section class="panel" id="advisor" hidden>
+  <div class="heading"><h2 id="advice-title" tabindex="-1">کدام نسخه را بگیرم؟</h2>
+   <div class="tabs" role="tablist" aria-labelledby="advice-title"></div>
+  </div>
  </section>
  <section id="guide" class="panel"><h2>اولین اتصال در سه گام</h2><div class="grid"><article><span class="step">۱</span><h3>برنامه را باز کنید</h3><p>روی هر دو دستگاه نسخهٔ مناسب را اجرا کنید. برای هر دستگاه می‌توانید فایل متفاوتی بگیرید.</p></article>
 <article><span class="step">۲</span><h3>شناسه را وارد کنید</h3><p>شناسهٔ دستگاه مقصد را در برنامهٔ خود وارد کنید و درخواست اتصال بدهید.</p></article>
@@ -60,6 +66,8 @@
   <p>این اسکریپت‌ها فایل را دریافت و هش آن را بررسی می‌کنند. پیش از اجرا، محتوای اسکریپت را بخوانید.</p>
   <div class="tools"><a download href="/get-connect.ps1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><bdi>Windows PowerShell</bdi></a><a download href="/get-connect.sh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><bdi>Linux / Android CLI</bdi></a></div>
  </section>
+ <section class="restart"><h2>برای اولین اتصال آماده‌اید؟</h2>
+  <a class="primary" href="#packages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>انتخاب نسخه و دانلود</a></section>
 </main>
 <footer class="wrap"><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">کد منبع و مجوز انتشار · RustDesk</a><a href="https://digitalogic.ir/app/">اپلیکیشن دیجیتالاجیک</a></footer>
 <dialog id="transfer" aria-labelledby="selected">
