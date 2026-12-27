@@ -146,7 +146,7 @@ export function setupAdvisor({files,release,best,info,openPackage,platforms,arch
   const metrics=[
     [tr('سیستم‌عامل','Operating systems'),supported.length],
     [tr('معماری','Architectures'),new Set(choices.map(c=>c.arch)).size],
-    [tr('بستهٔ دانلود','Downloads'),choices.length],
+    [tr('بستهٔ دانلود','Client packages'),choices.length],
     [tr('بررسی فایل','File check'),'SHA-256']
   ];
   for(const [caption,value] of metrics) {
@@ -158,7 +158,8 @@ export function setupAdvisor({files,release,best,info,openPackage,platforms,arch
   const questions=Array.from(document.querySelectorAll('#faq details'),item=>({
     label:item.querySelector('summary').textContent, content:item.querySelector('p').textContent
   }));
-  const ld=el('script');
+  const ld=document.getElementById('release-data') || el('script');
+  ld.id='release-data';
   ld.type='application/ld+json';
   ld.textContent=JSON.stringify(schema(canonical,fa?'fa-IR':'en',release.version,choices,questions));
   document.head.append(ld);

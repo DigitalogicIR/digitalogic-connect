@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the Digi Connect release manifest for publication
+
+[Path]
+PathChanged=/var/www/sites/digitalogic-connect/downloads/manifest.json
+Unit=digitalogic-connect-catalog.service
+
+[Install]
+WantedBy=multi-user.target

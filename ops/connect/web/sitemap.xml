@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://connect.digitalogic.ir/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://connect.digitalogic.ir/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://connect.digitalogic.ir/fa.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://connect.digitalogic.ir/" />
+  </url>
+  <url>
+    <loc>https://connect.digitalogic.ir/fa.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://connect.digitalogic.ir/" />
+    <xhtml:link rel="alternate" hreflang="fa" href="https://connect.digitalogic.ir/fa.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://connect.digitalogic.ir/" />
+  </url>
+</urlset>

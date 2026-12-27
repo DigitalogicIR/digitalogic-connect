@@ -1,0 +1,28 @@
+[Unit]
+Description=Validate Digi Connect release bytes and refresh localized downloads
+After=local-fs.target
+RequiresMountsFor=/var/www/sites/digitalogic-connect /opt/digitalogic-connect/catalog
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node /opt/digitalogic-connect/catalog/refresh-release.cjs /var/www/sites/digitalogic-connect
+TimeoutStartSec=180
+UMask=0022
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateDevices=true
+PrivateNetwork=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/www/sites/digitalogic-connect
+ReadOnlyPaths=/var/www/sites/digitalogic-connect/downloads
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
