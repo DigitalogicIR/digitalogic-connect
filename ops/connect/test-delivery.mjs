@@ -43,3 +43,20 @@ test('measured download, digest, cancellation, corrupt and truncated responses',
   await assert.rejects(take(ctrl,()=>ctrl.abort()));
   for (body of [Buffer.alloc(data.length),data.subarray(1),Buffer.concat([data,data])]) await assert.rejects(take());
 });
+
+import { schema, deviceNote } from './web/advisor.mjs';
+test('package and FAQ metadata follow the selected release and visible answers',()=>{
+  const questions=[{label:'Which file?',content:'Compare the CPU.'}];
+  const choices=[{os:'Linux',arch:'ARM64',title:'Linux ARM64',size:'4 MiB',url:'https://example.test/a'}];
+  const graph=schema('https://example.test/','en','1.2',choices,questions)['@graph'];
+  assert.deepEqual(graph[0].downloadUrl,[choices[0].url]);
+  assert.equal(graph[0].hasPart[0].processorRequirements,'ARM64');
+  assert.equal(graph[1].mainEntity[0].acceptedAnswer.text,questions[0].content);
+});
+test('recognize touch Macs as iPad and suppress the reduced Android version',()=>{
+  const en=(_,english)=>english;
+  assert.match(deviceNote('Macintosh','MacIntel',5,{},null,en),/iPadOS/);
+  assert.match(deviceNote('Macintosh','MacIntel',0,{},null,en),/macOS/);
+  assert.equal(deviceNote('Linux; Android 10; K)','Linux',3,{platform:'android'},null,en),'');
+  assert.match(deviceNote('Linux; Android 15; Pixel','Linux',3,{platform:'android'},null,en),/Android 15/);
+});
