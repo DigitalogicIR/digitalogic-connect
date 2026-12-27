@@ -1,47 +1,89 @@
 <!doctype html>
 <html lang="en" dir="ltr">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Download Digitalogic Connect</title>
+<title>Digi Connect | Download Digitalogic Connect for remote support</title>
+<meta name="description" content="Choose a Windows, Android or Linux client, verify the download and start a remote support session with Digitalogic Connect.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://connect.digitalogic.ir/">
+<link rel="alternate" hreflang="fa" href="https://connect.digitalogic.ir/fa.html">
+<link rel="alternate" hreflang="en" href="https://connect.digitalogic.ir/">
 <link rel="icon" href="/icon.png">
 <link rel="preload" href="https://media.digitalogic.ir/2026/07/yekanbakh-vf/YekanBakh-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/connect.css?v=3">
-<script src="/connect.js?v=2" defer></script>
-<header class="site-header">
-  <div class="shell header-layout">
-    <a class="brand" href="/"><img alt="" src="/icon.png" width="36" height="36">Digitalogic Connect</a>
-    <nav aria-label="Language"><a href="/" lang="en" aria-current="page">English</a><a href="/fa.html" lang="fa" hreflang="fa">فارسی</a></nav>
-  </div>
+<link rel="stylesheet" href="/connect.css?v=1227">
+<script type="module" src="/connect.js?v=1227"></script>
+</head>
+<body>
+<header class="wrap top">
+ <a href="https://digitalogic.ir/" class="brand"><img class="light" src="/wordmark.svg" alt="Digitalogic" width="170" height="42"><img class="dark" src="/wordmark-dark.svg" alt="Digitalogic" width="170" height="42"></a>
+ <nav><a href="#packages">Downloads</a><a href="#guide">Get started</a><a href="#faq">FAQ</a></nav>
+ <div class="tools">
+  <button id="theme" hidden aria-label="Page theme"></button>
+  <button id="share" hidden aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg></button>
+  <a href="/fa.html" lang="fa" hreflang="fa">فارسی</a>
+ </div>
 </header>
-<main class="shell">
-  <section class="hero" aria-labelledby="page-title">
-    <div>
-      <h1 id="page-title">Download Digitalogic Connect</h1>
-      <p>Access Digitalogic devices remotely and manage your support sessions.</p>
-      <a class="hero-action" href="#packages">Choose your version <span aria-hidden="true">↓</span></a>
-    </div>
-    <div class="hero-mark" aria-hidden="true"><img src="/icon.png" alt="" width="96" height="96"></div>
-  </section>
-  <section class="section" id="packages" aria-labelledby="packages-title">
-    <div class="section-heading">
-      <h2 id="packages-title">Available downloads</h2>
-      <p id="status" role="status">Checking for releases…</p>
-    </div>
-    <ul class="download-grid" id="downloads" aria-label="Available client downloads"></ul>
-    <noscript><p>Enable JavaScript to see the download cards. You can also use the <a href="/downloads/manifest.json">release manifest</a>.</p></noscript>
-  </section>
-  <section class="section tools" aria-labelledby="tools-title">
-    <div><h2 id="tools-title">Command-line downloads</h2><p>The download scripts verify the client file after downloading.</p></div>
-    <div class="tool-links"><a href="/get-connect.ps1" download>Windows PowerShell</a><a href="/get-connect.sh" download>Linux / Android CLI</a></div>
-  </section>
-  <section class="section routes" aria-labelledby="routes-title">
-    <h2 id="routes-title">Connection routes</h2>
-    <dl>
-      <div><dt>Direct LAN</dt><dd>Session traffic stays on the local network. The session indicator shows its encryption status.</dd></div>
-      <div><dt>Direct peer</dt><dd>The rendezvous server introduces the devices. Session traffic goes directly between them.</dd></div>
-      <div><dt>Relay</dt><dd>Session traffic goes through the Digitalogic relay when a direct route is unavailable.</dd></div>
-    </dl>
-  </section>
+<main class="wrap" itemscope itemtype="https://schema.org/SoftwareApplication">
+ <meta itemprop="name" content="Digitalogic Connect"><meta itemprop="operatingSystem" content="Windows, Android, Linux">
+ <section class="hero">
+  <div class="hero-copy">
+   <div class="eyebrow"><img alt="" src="/icon.png" width="30" height="30"> <bdi dir="ltr">Digitalogic Connect</bdi></div>
+   <h1>Digi Connect<br><em>Remote support</em></h1>
+   <p itemprop="description">See another screen and lend a hand from your computer or phone, with the other person’s permission.</p>
+   <div class="hero-actions"><a class="primary" id="quick" href="#packages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Choose a download</span></a>
+    <a class="ghost" href="#guide">How to connect<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></div>
+   <p id="device"></p>
+  </div>
+  <img class="illustration" src="/devices.svg" alt="" width="680" height="484" fetchpriority="high">
+ </section>
+ <section id="packages">
+  <div class="heading"><h2>Choose your device</h2><p id="status" role="status">Checking releases…</p></div>
+  <div id="downloads" class="grid"></div>
+  <div class="fallback"><a id="manifest" href="/downloads/manifest.json">Files and checksums</a>
+  <button id="retry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></svg>Try again</button></div>
+  <div class="access"><div><a href="#faq">Which architecture?</a><span> · </span><a href="#cli">Command line</a></div>
+   <details class="phone"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 4h3m4 0h.01"/></svg>Open on phone</summary><img src="/qr-en.svg" width="185" height="185" loading="lazy" alt="QR code for this page"></details></div>
+ </section>
+ <section id="guide" class="panel"><h2>Your first connection</h2><div class="grid"><article><span class="step">1</span><h3>Open the client</h3><p>Choose the right file for each device. Open Digi Connect on both.</p></article>
+<article><span class="step">2</span><h3>Enter the ID</h3><p>Enter the other device’s ID in your client and request a connection.</p></article>
+<article><span class="step">3</span><h3>Review access</h3><p>Check who is connecting and which permissions they need. End the session when you’re done.</p></article></div></section>
+ <section class="routes"><h2>Where does session data travel?</h2><div class="grid"><article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v12H3zM8 21h8m-4-6v6"/></svg><h3>Local network</h3><p>Traffic stays on the LAN. This route can be unencrypted. Check the session indicator.</p></article>
+<article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7v14H2zM15 5h7v14h-7zM9 12h6"/></svg><h3>Direct connection</h3><p>The server introduces the devices. Session data travels directly between them.</p></article>
+<article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h6v6H2zM16 14h6v6h-6zM9 3h6v6H9zM5 14V8h4m6 0h4v6"/></svg><h3>Relay</h3><p>When a direct connection is unavailable, the Digitalogic relay carries session traffic.</p></article></div></section>
+ <section id="faq" class="panel"><h2>Frequently asked questions</h2><details><summary>Which architecture should I choose?</summary><p>Check System type in Windows Settings → System → About. Run uname -m on Linux. For Android, check the device’s processor specification. When the browser withholds the architecture, choose it manually.</p></details>
+<details><summary>Can I connect from a Mac, an iPhone or the browser?</summary><p>This release covers Windows, Android and Linux. Remote control requires the client. The QR code opens this download page.</p></details>
+<details><summary>What if my download stops?</summary><p>Check your connection and free space, then select Try again. If you download directly, compare the saved file using the checker on this page before running it.</p></details>
+<details><summary>Why won’t my devices connect?</summary><p>Keep both clients open. Recheck the remote ID and network status. If the LAN route fails, try the device ID. Ask your network administrator about restrictions on a managed network.</p></details>
+<details><summary>How do I end access?</summary><p>End the session in the connection window. If you configured a permanent password, review your unattended access settings too. Only accept requests from people you know.</p></details></section>
+ <section id="cli"><h2>Command-line tools</h2>
+  <p>These scripts download the package and check its digest. Review the script before running it.</p>
+  <div class="tools"><a download href="/get-connect.ps1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><bdi>Windows PowerShell</bdi></a><a download href="/get-connect.sh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><bdi>Linux / Android CLI</bdi></a></div>
+ </section>
 </main>
-<footer class="shell site-footer"><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">Source code and licensing</a></footer>
-</html>
+<footer class="wrap"><a href="https://github.com/DigitalogicIR/digitalogic-connect/tree/connect/stable">Source and license · RustDesk</a><a href="https://digitalogic.ir/app/en/">Digitalogic app</a></footer>
+<dialog id="transfer" aria-labelledby="selected">
+ <div class="heading"><h2 id="selected"></h2><button class="icon close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <p id="filename" dir="ltr"></p><p id="instructions"></p>
+ <div id="meter" hidden><progress aria-label="Download progress" value="0" max="1"></progress><p id="amount"></p></div>
+ <p id="result" role="status"></p>
+ <div class="actions">
+  <button class="primary" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span></span></button>
+  <button id="cancel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>Cancel download</button>
+  <a class="primary" id="save" hidden download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save file</a>
+  <button id="send" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Share file</button>
+  <a id="direct" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7m0-7L10 14m-1-8H4v14h14v-5"/></svg>Direct download</a>
+ </div>
+ <details class="file-check" hidden>
+        <summary>Check a downloaded file <bdi dir="ltr">SHA-256</bdi></summary>
+        <p>Choose a file to compare it with the published release. The check runs on this device. Your file stays here.</p>
+        <code dir="ltr"></code>
+        <div class="check-actions">
+          <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3h12v2"/></svg>Copy checksum</button>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5zM8 13l3 3 5-6"/></svg>Choose file</label>
+        </div>
+        <output role="status"></output>
+      </details>
+</dialog>
+<p id="toast" role="status" hidden></p>
+</body></html>

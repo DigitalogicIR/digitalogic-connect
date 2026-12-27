@@ -1,139 +1,247 @@
-'use strict';
-const persian = document.documentElement.lang === 'fa';
-const status = document.getElementById('status');
-const list = document.getElementById('downloads');
+import { readManifest, identify, receive } from './transfer.mjs?v=1227';
+import { mountCheck } from './check.mjs?v=1227';
+
+const $ = id => document.getElementById(id);
+const fa = document.documentElement.lang === 'fa';
+const tr = (f, e) => fa ? f : e;
+const number = new Intl.NumberFormat(fa ? 'fa-IR' : 'en', { maximumFractionDigits:1 });
+const size = n => {
+  const scale = n >= 1048576 ? 2 : n >= 1024 ? 1 : 0;
+  return number.format(n / (1024 ** scale)) + ' ' + [tr('بایت','B'),tr('کیلوبایت','KiB'),tr('مگابایت','MiB')][scale];
+};
 const platforms = {
-  windows: persian ? 'ویندوز' : 'Windows',
-  android: persian ? 'اندروید' : 'Android',
-  linux: persian ? 'لینوکس' : 'Linux',
+  windows: [tr('ویندوز','Windows'), tr('قابل حمل','Portable'), 'M3 5l8-1v7H3zM13 4l8-1v8h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z',
+    tr('محتوای ZIP را در یک پوشه استخراج و برنامه را اجرا کنید. فایل ویندوز این پیش‌نمایش امضای دیجیتال ندارد.','Extract the ZIP to one folder and run the client. This Windows preview is unsigned.')],
+  android: [tr('اندروید','Android'), tr('فایل نصب','Installer'), 'M5 10a7 7 0 0 1 14 0zM5 12h14v6H5zM8 5 6 2m10 3 2-3M8 18v4m8-4v4M2 12v5m20-5v5M9 7h.1m5.9 0h.1',
+    tr('فایل APK را در گوشی باز کنید. منبع و مجوزهای خواسته‌شده را پیش از تأیید نصب بررسی کنید.','Open the APK on your phone. Review the source and requested permissions before confirming installation.')],
+  linux: [tr('لینوکس','Linux'), tr('قابل حمل','Portable'), 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
+    tr('بایگانی را از حالت فشرده خارج کنید و برنامه را از همان پوشه اجرا کنید. برای اشتراک صفحه، مجوزها را بررسی کنید.','Extract the archive and run the client from that folder. Review screen sharing permissions.')],
 };
-const architectures = {
-  x86_64: 'x64',
-  aarch64: 'ARM64',
-  armv7: 'ARMv7',
+const archNames = {x86_64:'x64', aarch64:'ARM64', armv7:'ARMv7'};
+const icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  if (tag === 'bdi') node.dir = 'ltr';
+  return node;
 };
-const sizeFormat = new Intl.NumberFormat(persian ? 'fa-IR' : 'en', {
-  maximumFractionDigits: 1,
-});
-const unavailable = persian ? 'فعلاً نسخه‌ای برای دانلود در دسترس نیست.' : 'No client release is available to download.';
-async function preferredFile() {
-  const agent = navigator.userAgent;
-  let details = {};
+const themes = [
+  ['', tr('هماهنگ با دستگاه','System'), 'M2 4h20v13H2zM8 21h8m-4-4v4'],
+  ['light', tr('روشن','Light'), 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1'],
+  ['dark', tr('تیره','Dark'), 'M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z'],
+];
+let theme = 0;
+try { theme = Math.max(0, themes.findIndex(item => item[0] === localStorage.getItem('connect-theme'))); } catch {}
+function paint() {
+  const [key, name, path] = themes[theme];
+  if (key) document.documentElement.dataset.theme = key;
+  else delete document.documentElement.dataset.theme;
+  $('theme').innerHTML = icon(path);
+  const title = name + ' · ' + tr('تغییر به ','Switch to ') + themes[(theme+1)%3][1];
+  $('theme').setAttribute('aria-label',title);
+  $('theme').title = title;
+  $('theme').hidden = false;
+}
+paint();
+$('theme').onclick = () => {
+  theme = (theme+1)%3;
+  paint();
+  try { localStorage.setItem('connect-theme', themes[theme][0]); } catch {}
+};
+$('share').hidden = !navigator.share && !navigator.clipboard?.writeText;
+let toast;
+$('share').onclick = async () => {
+  const url = document.querySelector('[rel=canonical]').href;
   try {
-    details = await navigator.userAgentData?.getHighEntropyValues(['architecture', 'bitness']) || {};
+    if (navigator.share) return await navigator.share({title:document.title,url});
+    await navigator.clipboard.writeText(url);
+    $('toast').textContent = tr('پیوند کپی شد.','Link copied.');
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    $('toast').textContent = url;
+  }
+  $('toast').hidden = false;
+  clearTimeout(toast);
+  toast = setTimeout(() => { $('toast').hidden = true; },4000);
+};
+
+const dialog = $('transfer');
+let active, objectURL, disposeCheck;
+function dispose() {
+  active?.abort();
+  active = undefined;
+  disposeCheck?.();
+  $('send').onclick = null;
+  if (objectURL) URL.revokeObjectURL(objectURL);
+  objectURL = undefined;
+  $('save').removeAttribute('href');
+}
+dialog.querySelector('.close').onclick = () => dialog.close();
+dialog.addEventListener('close', dispose);
+window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); });
+$('cancel').onclick = () => active?.abort();
+
+function openPackage(file) {
+  if (dialog.open) return;
+  const {platform,arch,sha256,bytes,name,url} = file;
+  const [os,,,guide] = platforms[platform];
+  $('selected').replaceChildren(os + ' · ', el('bdi','',archNames[arch]));
+  $('filename').textContent = name;
+  $('instructions').textContent = guide;
+  $('meter').hidden = $('cancel').hidden = $('save').hidden = $('send').hidden = true;
+  $('direct').href = url;
+  $('direct').download = $('save').download = name;
+  $('direct').hidden = false;
+  $('start').hidden = !(globalThis.crypto?.subtle && globalThis.ReadableStream && URL.createObjectURL);
+  $('start').querySelector('span').textContent = tr('دریافت و بررسی','Download & verify') + ' · ' + size(bytes);
+  $('result').textContent = $('start').hidden ? tr('پس از دانلود مستقیم، هش فایل را مقایسه کنید.','After downloading directly, compare the checksum.') : '';
+  const checker = dialog.querySelector('.file-check');
+  checker.open = false;
+  disposeCheck = mountCheck(checker,bytes,sha256);
+  $('start').onclick = () => transfer(file);
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  ($('start').hidden ? $('direct') : $('start')).focus({preventScroll:true});
+}
+async function transfer(file) {
+  if (active || objectURL) return;
+  const ctrl = active = new AbortController();
+  const total = file.bytes;
+  let timer, timedOut = false;
+  const progress = n => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { timedOut = true; ctrl.abort(); },45000);
+    $('meter').querySelector('progress').max = total;
+    $('meter').querySelector('progress').value = n;
+    $('amount').textContent = number.format(Math.floor(100*n/total)) + tr('٪ · ','% · ') + size(n) + tr(' از ',' of ') + size(total);
+  };
+  $('start').hidden = $('direct').hidden = true;
+  $('meter').hidden = $('cancel').hidden = false;
+  $('result').textContent = tr('در حال دریافت فایل…','Downloading…');
+  $('cancel').focus();
+  progress(0);
+  try {
+    const blob = await receive(file, ctrl.signal, progress, () => {
+      $('result').textContent = tr('در حال بررسی فایل…','Verifying file…');
+    });
+    if (active !== ctrl || ctrl.signal.aborted) return;
+    objectURL = URL.createObjectURL(blob);
+    $('save').href = objectURL;
+    $('save').hidden = false;
+    $('result').textContent = tr('حجم و هش فایل تأیید شد. فایل را ذخیره کنید.','Size and SHA-256 verified. Save your file.');
+    $('save').focus();
+    if (navigator.canShare && navigator.share && globalThis.File) {
+      try {
+        const payload = { files:[new File([blob],file.name,{type:blob.type})] };
+        if (navigator.canShare(payload)) {
+          $('send').hidden = false;
+          $('send').onclick = () => navigator.share(payload).catch(e => {
+            if (e.name !== 'AbortError' && $('save').download === file.name)
+              $('result').textContent = tr('اشتراک‌گذاری ممکن نشد. فایل را ذخیره کنید.','Sharing failed. Save the file instead.');
+          });
+        }
+      } catch {}
+    }
+  } catch (e) {
+    if (active !== ctrl) return;
+    const mismatch = ['Mismatch','Overflow','Incomplete file','Unexpected response'].includes(e.message);
+    $('result').textContent = mismatch ? tr('فایل با مشخصات انتشار مطابقت ندارد. ذخیره نشد.','File differs from the release. Nothing was saved.') :
+      timedOut ? tr('دریافت متوقف شد. دوباره تلاش کنید.','Transfer stalled. Try again.') :
+      ctrl.signal.aborted ? tr('دریافت لغو شد.','Download cancelled.') : tr('ارتباط برقرار نشد. دوباره تلاش کنید.','Connection failed. Try again.');
+    $('meter').hidden = true;
+    $('start').querySelector('span').textContent = tr('تلاش دوباره','Try again');
+    $('start').hidden = false;
+    $('direct').hidden = mismatch;
+    $('start').focus();
+  } finally {
+    clearTimeout(timer);
+    if (active === ctrl) {
+      active = undefined;
+      $('cancel').hidden = true;
+    }
+  }
+}
+
+async function device() {
+  let hints;
+  try {
+    hints = await Promise.race([navigator.userAgentData?.getHighEntropyValues(['architecture','bitness','wow64']),
+      new Promise(resolve => setTimeout(resolve,900))]);
+  } catch {}
+  return identify(navigator.userAgent,hints);
+}
+function display(release, files, info) {
+  const best = files.find(f => f.platform === info.platform && f.arch === info.arch);
+  const osList = Object.keys(platforms);
+  osList.sort((a,b) => Number(b===info.platform) - Number(a===info.platform));
+  const content = document.createDocumentFragment();
+  for (const os of osList) {
+    const rows = files.filter(f => f.platform === os);
+    if (!rows.length) continue;
+    const match = rows.includes(best);
+    rows.sort((a,b) => Number(b===best)-Number(a===best) ||
+      Object.keys(archNames).indexOf(a.arch) - Object.keys(archNames).indexOf(b.arch));
+    const [label,kind,path,guide] = platforms[os];
+    const card = el('article','platform' + (match ? ' match' : ''));
+    const title = el('div','os');
+    title.innerHTML = icon(path);
+    const heading = el('div');
+    heading.append(el('h3','',label),el('small','',kind + ' · ' + rows[0].ext.toUpperCase()));
+    title.append(heading);
+    if (match) title.append(el('span','tag',tr('پیشنهاد دستگاه','Suggested')));
+    card.append(title);
+    for (const file of rows) {
+      const row = el('a','file');
+      row.href = file.url;
+      row.download = file.name;
+      row.title = file.name;
+      row.setAttribute('aria-label',tr('دانلود ','Download ') + label + ' ' + archNames[file.arch] + ' · ' + size(file.bytes));
+      if (file === best) row.setAttribute('aria-current','true');
+      row.append(el('bdi','',archNames[file.arch]),el('span','',size(file.bytes)));
+      row.insertAdjacentHTML('beforeend',icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'));
+      row.onclick = e => {
+        if (!dialog.showModal || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        openPackage(file);
+      };
+      card.append(row);
+    }
+    const help = el('details');
+    help.append(el('summary','',tr('راهنمای اجرا','How to run')),el('p','',guide));
+    card.append(help);
+    content.append(card);
+  }
+  $('downloads').replaceChildren(content);
+  $('status').replaceChildren(release.channel === 'preview' ? tr('نسخهٔ آزمایشی ','Preview ') : tr('نسخهٔ ','Release '),el('bdi','',release.version));
+  $('manifest').hidden = true;
+  const label = platforms[info.platform]?.[0];
+  if (best) {
+    $('device').replaceChildren(tr('پیشنهاد برای این دستگاه','Suggested for this device')+' · ',el('bdi','',archNames[best.arch]),' · '+size(best.bytes));
+    $('quick').querySelector('span').textContent = tr('دانلود برای ','Download for ') + label;
+    if (dialog.showModal) $('quick').onclick = e => { e.preventDefault(); openPackage(best); };
+  } else {
+    $('device').textContent = label && files.some(f=>f.platform===info.platform) ?
+      label + tr(' · معماری پردازنده را انتخاب کنید.',' · Choose the processor architecture.') :
+      tr('ویندوز، اندروید و لینوکس','Windows, Android and Linux');
+  }
+}
+async function load() {
+  $('retry').hidden = true;
+  $('status').textContent = tr('در حال بررسی نسخه‌ها…','Checking releases…');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(),12000);
+  try {
+    const [response, info] = await Promise.all([
+      fetch('/downloads/manifest.json',{cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'}), device()
+    ]);
+    if (!response.ok) throw Error();
+    const release = await response.json();
+    display(release,readManifest(release),info);
   } catch {
-    // All supported files stay visible when the browser withholds architecture.
-  }
-  const platform = /Android/i.test(agent) ? 'android' :
-      /Windows/i.test(agent) ? 'windows' :
-      /Linux/i.test(agent) ? 'linux' : '';
-  let arch = '';
-  if (details.architecture === 'arm' && details.bitness === '64' || /aarch64|arm64/i.test(agent)) {
-    arch = 'aarch64';
-  } else if (details.architecture === 'x86' && details.bitness === '64' || /x86_64|Win64|WOW64/i.test(agent)) {
-    arch = 'x86_64';
-  } else if (platform === 'android' && /armv7/i.test(agent)) {
-    arch = 'armv7';
-  }
-  if (!platform || !arch) return '';
-  const extension = { windows: 'zip', linux: 'tar.gz', android: 'apk' }[platform];
-  return 'digitalogic-connect-' + platform + '-' + arch + '.' + extension;
+    $('status').textContent = tr('فهرست دانلود در دسترس نیست.','Download list unavailable.');
+    $('retry').hidden = false;
+  } finally { clearTimeout(timer); }
 }
-async function loadDownloads() {
-  const response = await fetch('/downloads/manifest.json', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Release manifest unavailable');
-  const { files, version, channel } = await response.json();
-  if (!Array.isArray(files) || !/^[a-z0-9][a-z0-9._-]{0,62}$/.test(version)) {
-    throw new Error('Invalid release manifest');
-  }
-  const preferred = await preferredFile();
-  const groups = new Map(Object.keys(platforms).map(platform => [platform, []]));
-  for (const file of files) {
-    if (!file || typeof file.name !== 'string') continue;
-    const asset = /^digitalogic-connect-(windows|linux|android)-(x86_64|aarch64|armv7)\.(zip|tar\.gz|apk)$/.exec(file.name);
-    if (!asset || !/^[a-f0-9]{64}$/.test(file.sha256)) continue;
-    const [, platform, arch, extension] = asset;
-    if ({ windows: 'zip', linux: 'tar.gz', android: 'apk' }[platform] !== extension ||
-        (arch === 'armv7' && platform !== 'android')) continue;
-    groups.get(platform).push({ ...file, arch, recommended: file.name === preferred });
-  }
-
-  const groupsToRender = [...groups].filter(([, packages]) => packages.length);
-  const recommendsDevice = ([, packages]) => packages.some(file => file.recommended);
-  groupsToRender.sort((a, b) => Number(recommendsDevice(b)) - Number(recommendsDevice(a)));
-  for (const [platform, packages] of groupsToRender) {
-    packages.sort((a, b) => Number(b.recommended) - Number(a.recommended) ||
-      Object.keys(architectures).indexOf(a.arch) - Object.keys(architectures).indexOf(b.arch));
-    appendPlatform(platforms[platform], packages, version);
-  }
-
-  if (!list.childElementCount) throw new Error('No supported client packages');
-  const release = document.createElement('bdi');
-  release.dir = 'ltr';
-  release.textContent = version;
-  status.textContent = channel === 'preview'
-    ? (persian ? 'نسخهٔ آزمایشی ' : 'Preview ')
-    : (persian ? 'نسخهٔ ' : 'Release ');
-  status.append(release);
-}
-
-function appendPlatform(platform, packages, version) {
-  const card = document.createElement('li');
-  card.className = 'platform-card';
-  const title = document.createElement('h3');
-  title.textContent = platform;
-  const choices = document.createElement('ul');
-  choices.className = 'file-list';
-  const checksums = document.createElement('details');
-  checksums.className = 'checksums';
-  const caption = document.createElement('summary');
-  caption.textContent = persian ? 'هش فایل‌ها (SHA-256)' : 'File checksums (SHA-256)';
-  const hashes = document.createElement('dl');
-  for (const file of packages) {
-    const architecture = architectures[file.arch];
-    const link = document.createElement('a');
-    link.className = file.recommended ? 'file-link recommended' : 'file-link';
-    link.href = '/downloads/' + version + '/' + file.name;
-    link.title = file.name;
-    link.setAttribute('aria-label', (persian ? 'دانلود ' : 'Download ') + platform + ' ' + architecture);
-    const action = document.createElement('span');
-    action.className = 'file-action';
-    const arrow = document.createElement('span');
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '↓';
-    const cpu = document.createElement('bdi');
-    cpu.dir = 'ltr';
-    cpu.textContent = architecture;
-    action.append(arrow, cpu);
-    link.append(action);
-    if (Number.isSafeInteger(file.bytes) && file.bytes > 0) {
-      const size = document.createElement('span');
-      size.className = 'size';
-      size.textContent = sizeFormat.format(file.bytes / 1e6) + (persian ? ' مگابایت' : ' MB');
-      link.append(size);
-    }
-    const item = document.createElement('li');
-    item.append(link);
-    if (file.recommended) {
-      const match = document.createElement('p');
-      match.className = 'device-match';
-      match.textContent = persian ? 'سازگار با دستگاه شما' : 'Matches this device';
-      item.append(match);
-    }
-    choices.append(item);
-
-    const label = document.createElement('dt');
-    label.textContent = architecture;
-    const checksum = document.createElement('dd');
-    const code = document.createElement('code');
-    code.dir = 'ltr';
-    code.textContent = file.sha256;
-    checksum.append(code);
-    hashes.append(label, checksum);
-  }
-  checksums.append(caption, hashes);
-  card.append(title, choices, checksums);
-  list.append(card);
-}
-
-loadDownloads().catch(() => { status.textContent = unavailable; });
+$('retry').onclick = load;
+load();
