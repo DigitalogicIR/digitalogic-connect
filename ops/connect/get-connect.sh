@@ -13,7 +13,7 @@ case "$platform" in
     *) printf 'Usage: get-connect.sh [linux|android-aarch64|android-armv7|android-x86_64]\n' >&2; exit 2 ;;
 esac
 test ! -e "$name" || { printf 'Destination already exists: %s\n' "$name" >&2; exit 1; }
-base=https://downloads.connect.digitalogic.ir/downloads
+base=https://connect.digitalogic.ir/downloads
 tmp=$(mktemp "./.digitalogic-connect.XXXXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 curl -fsS --proto '=https' --max-time 30 "$base/manifest.json" -o "$tmp"

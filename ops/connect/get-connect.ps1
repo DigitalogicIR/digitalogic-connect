@@ -13,7 +13,7 @@ if ($Architecture -eq 'auto') {
         default { throw 'Digitalogic Connect requires 64-bit Windows.' }
     }
 }
-$base = 'https://downloads.connect.digitalogic.ir/downloads/'
+$base = 'https://connect.digitalogic.ir/downloads/'
 $name = "digitalogic-connect-windows-$Architecture.zip"
 $manifest = Invoke-RestMethod -Uri "$($base)manifest.json" -MaximumRedirection 0 -TimeoutSec 30
 if ([string]$manifest.version -cnotmatch '^[a-z0-9][a-z0-9._-]{0,62}$') {

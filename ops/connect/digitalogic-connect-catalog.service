@@ -5,7 +5,7 @@ RequiresMountsFor=/var/www/sites/digitalogic-connect /opt/digitalogic-connect/ca
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/node /opt/digitalogic-connect/catalog/refresh-release.cjs /var/www/sites/digitalogic-connect
+ExecStart=/usr/bin/node /opt/digitalogic-connect/catalog/refresh-release.cjs /var/www/sites/digitalogic-connect --portal
 TimeoutStartSec=180
 UMask=0022
 NoNewPrivileges=true

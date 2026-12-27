@@ -1,7 +1,10 @@
-Uri connectDownloadUri(String languageCode) => Uri.https(
+Uri _connectPage(String languageCode, String page) => Uri.https(
       'connect.digitalogic.ir',
-      languageCode == 'fa' ? '/fa.html' : '/',
+      languageCode == 'fa' ? '/$page' : '/en/$page',
     );
 
+Uri connectDownloadUri(String languageCode) =>
+    _connectPage(languageCode, 'download');
+
 Uri connectNetworkUri(String languageCode) =>
-    connectDownloadUri(languageCode).replace(fragment: 'network');
+    _connectPage(languageCode, 'network');

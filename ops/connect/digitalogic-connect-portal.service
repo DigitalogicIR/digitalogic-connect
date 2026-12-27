@@ -1,0 +1,33 @@
+[Unit]
+Description=Digi Connect Nuxt portal
+After=network.target digitalogic-connect-catalog.service
+RequiresMountsFor=/opt/digitalogic-connect/portal /var/www/sites/digitalogic-connect
+
+[Service]
+Type=simple
+DynamicUser=true
+WorkingDirectory=/opt/digitalogic-connect/portal/current
+ExecStart=/usr/bin/node server/index.mjs
+Environment=NODE_ENV=production NITRO_HOST=127.0.0.1 NITRO_PORT=3296
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateDevices=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=380M
+
+[Install]
+WantedBy=multi-user.target
