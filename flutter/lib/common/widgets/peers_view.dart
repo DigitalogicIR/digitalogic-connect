@@ -17,6 +17,7 @@ import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
 import 'peer_card.dart';
+import 'connect_empty_peers.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
 typedef PeerCardBuilder = Widget Function(Peer peer);
@@ -187,26 +188,16 @@ class _PeersViewState extends State<_PeersView>
       child: Consumer<Peers>(builder: (context, peers, child) {
         if (peers.peers.isEmpty) {
           gFFI.peerTabModel.setCurrentTabCachedPeers([]);
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
-                  size: 40,
-                ).paddingOnly(bottom: 10),
-                Text(
-                  translate(
-                    _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).tabBarTheme.labelColor,
-                  ),
-                ),
-              ],
-            ),
+          final source = widget.peers.loadEvent;
+          return ConnectEmptyPeers(
+            icon: source == LoadEvent.favorite
+                ? Icons.star_border_rounded
+                : source == LoadEvent.addressBook
+                    ? Icons.contacts_outlined
+                    : source == LoadEvent.lan
+                        ? Icons.lan_outlined
+                        : Icons.devices_rounded,
+            message: translate(_emptyMessages[source] ?? 'Empty'),
           );
         } else {
           return _buildPeersView(peers);

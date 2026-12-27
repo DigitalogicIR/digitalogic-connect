@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
+import '../widgets/connect_surface.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
@@ -15,6 +17,8 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 
 import '../../common.dart';
+import '../../common/connect_download.dart';
+import '../../common/connect_id.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
@@ -34,14 +38,14 @@ class OnlineStatusWidget extends StatefulWidget {
 /// State for the connection page.
 class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   final _svcStopped = Get.find<RxBool>(tag: 'stop-service');
-  final _svcIsUsingPublicServer = true.obs;
+  final _svcIsUsingPublicServer = false.obs;
   Timer? _updateTimer;
 
   double get em => 14.0;
   double? get height => bind.isIncomingOnly() ? null : em * 3;
 
-  void onUsePublicServerGuide() {
-    const url = "https://rustdesk.com/pricing";
+  void openConnectNetworkGuide() {
+    final url = connectNetworkUri(connectLocale().languageCode).toString();
     canLaunchUrlString(url).then((can) {
       if (can) {
         launchUrlString(url);
@@ -89,7 +93,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
                 Text(', ', style: TextStyle(fontSize: em)),
                 Flexible(
                   child: InkWell(
-                    onTap: onUsePublicServerGuide,
+                    onTap: openConnectNetworkGuide,
                     child: Row(
                       children: [
                         Flexible(
@@ -126,7 +130,8 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
               ),
             ).marginSymmetric(horizontal: em),
             Container(
-              width: isIncomingOnly ? 226 : null,
+              constraints: BoxConstraints(
+                maxWidth: isIncomingOnly ? 226 : MediaQuery.sizeOf(context).width * .5),
               child: _buildConnStatusMsg(),
             ),
             // stop
@@ -155,7 +160,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
   _buildConnStatusMsg() {
     widget.onSvcStatusChanged?.call();
-    return Text(
+    final status = Text(
       _svcStopped.value
           ? translate("Service is not running")
           : stateGlobal.svcStatus.value == SvcStatus.connecting
@@ -164,6 +169,22 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
                   ? translate("not_ready_status")
                   : translate('Ready'),
       style: TextStyle(fontSize: em),
+    );
+    if (_svcStopped.value || stateGlobal.svcStatus.value != SvcStatus.notReady) {
+      return status;
+    }
+    return Tooltip(
+      message: connectLocale().languageCode == 'fa'
+          ? 'راهنمای اتصال در شبکه‌های سازمانی'
+          : 'Open the network connection guide',
+      child: InkWell(
+        onTap: openConnectNetworkGuide,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: status),
+          const SizedBox(width: 4),
+          const Icon(Icons.help_outline, size: 16),
+        ]),
+      ),
     );
   }
 
@@ -304,24 +325,10 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
-    return Column(
-      children: [
-        Expanded(
-            child: Column(
-          children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
-          ],
-        ).paddingOnly(left: 12.0)),
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
-      ],
+    return ConnectSessionPanel(
+      composer: _buildRemoteIDTextField(context),
+      peers: PeerTabPage(),
+      status: isOutgoingOnly ? null : const OnlineStatusWidget(),
     );
   }
 
@@ -378,16 +385,17 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
-    var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+    final w = Obx(() => ConnectSurface(
+      focused: _idInputFocused.value,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       child: Ink(
         child: Column(
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            Row(children: [
+              const Icon(Icons.devices_rounded, color: Color(0xff5175ef), size: 23),
+              const SizedBox(width: 8),
+              Expanded(child: getConnectionPageTitle(context, false)),
+            ]).marginOnly(bottom: 13),
             Row(
               children: [
                 Expanded(
@@ -454,16 +462,20 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
+                          textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 22,
+                            fontSize: 20,
                             height: 1.4,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
                           decoration: InputDecoration(
-                              filled: false,
+                              filled: true,
+                              fillColor: Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xff0f1b34) : const Color(0xfff0f5ff),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),borderSide: BorderSide.none),
                               counterText: '',
                               hintText: _idInputFocused.value
                                   ? null
@@ -471,7 +483,11 @@ class _ConnectionPageState extends State<ConnectionPage>
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 15, vertical: 13)),
                           controller: fieldTextEditingController,
-                          inputFormatters: [IDTextInputFormatter()],
+                          inputFormatters: [
+                            TextInputFormatter.withFunction((_, value) =>
+                                value.copyWith(text: normalizeConnectId(value.text))),
+                            IDTextInputFormatter(),
+                          ],
                           onChanged: (v) {
                             _idController.id = v;
                           },
@@ -554,18 +570,24 @@ class _ConnectionPageState extends State<ConnectionPage>
               padding: const EdgeInsets.only(top: 13.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
+                  height: 40,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.link_rounded, size: 20),
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0, backgroundColor: const Color(0xff264ed5), foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(horizontal: 25),
+                    ),
                     onPressed: () {
                       onConnect();
                     },
-                    child: Text(translate("Connect")),
+                    label: Text(translate("Connect")),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  height: 28.0,
-                  width: 28.0,
+                  height: 40,
+                  width: 40,
                   decoration: BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
@@ -661,8 +683,7 @@ class _ConnectionPageState extends State<ConnectionPage>
           ],
         ),
       ),
-    );
-    return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+    ));
+    return w;
   }
 }

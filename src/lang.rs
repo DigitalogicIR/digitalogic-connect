@@ -120,8 +120,13 @@ pub fn translate(name: String) -> String {
 }
 
 pub fn translate_locale(name: String, locale: &str) -> String {
+    let saved = hbb_common::config::LocalConfig::get_option("lang");
     let lang = resolve_lang(
-        &hbb_common::config::LocalConfig::get_option("lang"),
+        if saved.is_empty() || saved == "default" {
+            "fa"
+        } else {
+            &saved
+        },
         locale,
         cjk_ui_unavailable(),
     );

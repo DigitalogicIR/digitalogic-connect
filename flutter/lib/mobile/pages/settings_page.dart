@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../common.dart';
+import '../../common/connect_download.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 import '../../consts.dart';
@@ -37,8 +38,6 @@ class SettingsPage extends StatefulWidget implements PageShape {
   @override
   State<SettingsPage> createState() => _SettingsState();
 }
-
-const url = 'https://rustdesk.com/';
 
 enum KeepScreenOn {
   never,
@@ -753,6 +752,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     final disabledSettings = bind.isDisableSettings();
     final hideSecuritySettings =
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) == 'Y';
+    final downloadUri = connectDownloadUri(connectLocale().languageCode);
     final settings = SettingsList(
       sections: [
         customClientSection,
@@ -919,6 +919,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             ),
           SettingsTile(
               title: Text(translate('Language')),
+              description: Text(
+                  connectLocale().languageCode == 'fa' ? 'فارسی' : 'English'),
               leading: Icon(Icons.translate),
               onPressed: (context) {
                 showLanguageSettings(gFFI.dialogManager);
@@ -1080,18 +1082,17 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           title: Text(translate("About")),
           tiles: [
             SettingsTile(
-                onPressed: (context) async {
-                  await launchUrl(Uri.parse(url));
-                },
-                title: Text('${translate('Version')}: $version'),
-                value: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('rustdesk.com',
-                      style: TextStyle(
-                        decoration: TextDecoration.underline,
-                      )),
-                ),
-                leading: Icon(Icons.info)),
+              title: const Text(connectDisplayName),
+              description: Text('${translate('Version')}: $version'),
+              leading: const Icon(Icons.info),
+            ),
+            SettingsTile(
+              title: Text(translate('Download')),
+              description:
+                  Text(downloadUri.host, textDirection: TextDirection.ltr),
+              onPressed: (_) => launchUrl(downloadUri),
+              leading: const Icon(Icons.download),
+            ),
             SettingsTile(
                 title: Text(translate("Build Date")),
                 value: Padding(
@@ -1117,7 +1118,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 ),
                 leading: Icon(Icons.perm_identity)),
             SettingsTile(
-              title: Text(translate("Privacy Statement")),
+              title: Text(translate('powered_by_me')),
+              onPressed: (_) => launchUrlString('https://rustdesk.com/'),
+              leading: const Icon(Icons.open_in_new),
+            ),
+            SettingsTile(
+              title: Text('${translate("Privacy Statement")} (RustDesk)'),
               onPressed: (context) =>
                   launchUrlString('https://rustdesk.com/privacy.html'),
               leading: Icon(Icons.privacy_tip),
@@ -1162,6 +1168,7 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
   try {
     final langs = json.decode(await bind.mainGetLangs()) as List<dynamic>;
     var lang = bind.mainGetLocalOption(key: kCommConfKeyLang);
+    if (lang.isEmpty || lang == 'default') lang = defaultOptionLang;
     dialogManager.show((setState, close, context) {
       setLang(v) async {
         if (lang != v) {
@@ -1170,7 +1177,8 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
           });
           await bind.mainSetLocalOption(key: kCommConfKeyLang, value: v);
           await Get.updateLocale(connectLocale());
-          Get.changeTheme(connectTheme(MyTheme.currentThemeMode() == ThemeMode.dark ? MyTheme.darkTheme : MyTheme.lightTheme));
+          // Rebuild both light and dark themes with the selected typeface.
+          reloadCurrentWindow();
           HomePage.homeKey.currentState?.refreshPages();
           Future.delayed(Duration(milliseconds: 200), close);
         }
@@ -1180,8 +1188,8 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
       return CustomAlertDialog(
         content: Column(
           children: [
-                getRadio(Text(translate('Default')), defaultOptionLang, lang,
-                    isOptFixed ? null : setLang),
+                getRadio(Text('${translate('Default')} (فارسی)'),
+                    defaultOptionLang, lang, isOptFixed ? null : setLang),
                 Divider(color: MyTheme.border),
               ] +
               langs.map((e) {
@@ -1227,19 +1235,19 @@ void showThemeSettings(OverlayDialogManager dialogManager) async {
 }
 
 void showAbout(OverlayDialogManager dialogManager) {
+  final downloadUri = connectDownloadUri(connectLocale().languageCode);
   dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
-      title: Text(translate('About RustDesk')),
+      title: Text('${translate('About')} $connectDisplayName'),
       content: Wrap(direction: Axis.vertical, spacing: 12, children: [
-        Text('Version: $version'),
+        Text('${translate('Version')}: $version'),
+        Text(translate('powered_by_me')),
         InkWell(
-            onTap: () async {
-              const url = 'https://rustdesk.com/';
-              await launchUrl(Uri.parse(url));
-            },
+            onTap: () => launchUrl(downloadUri),
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('rustdesk.com',
+              child: Text(downloadUri.host,
+                  textDirection: TextDirection.ltr,
                   style: TextStyle(
                     decoration: TextDecoration.underline,
                   )),

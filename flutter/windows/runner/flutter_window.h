@@ -23,6 +23,12 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // Opt in from the main Dart shell only. Other windows stay opaque.
+  void RefreshBackdrop(bool notify);
+  DWORD backdrop_style_ = 1;  // DWMSBT_NONE
+  bool backdrop_dark_ = false;
+  bool backdrop_active_ = false;
+
   // The project to run.
   flutter::DartProject project_;
 
