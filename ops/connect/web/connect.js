@@ -1,24 +1,10 @@
+import { catalog, packagesFor } from './catalog.mjs?v=1227c';
 import { readManifest, identify, receive } from './transfer.mjs?v=1227';
 import { mountCheck } from './check.mjs?v=1227';
 
 const $ = id => document.getElementById(id);
 const fa = document.documentElement.lang === 'fa';
-const tr = (f, e) => fa ? f : e;
-const number = new Intl.NumberFormat(fa ? 'fa-IR' : 'en', { maximumFractionDigits:1 });
-const size = n => {
-  const scale = n >= 1048576 ? 2 : n >= 1024 ? 1 : 0;
-  return number.format(n / (1024 ** scale)) + ' ' + [tr('بایت','B'),tr('کیلوبایت','KiB'),tr('مگابایت','MiB')][scale];
-};
-const platforms = {
-  windows: [tr('ویندوز','Windows'), tr('قابل حمل','Portable'), 'M3 5l8-1v7H3zM13 4l8-1v8h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z',
-    tr('محتوای ZIP را در یک پوشه استخراج و برنامه را اجرا کنید. فایل ویندوز این پیش‌نمایش امضای دیجیتال ندارد.','Extract the ZIP to one folder and run the client. This Windows preview is unsigned.')],
-  android: [tr('اندروید','Android'), tr('فایل نصب','Installer'), 'M5 10a7 7 0 0 1 14 0zM5 12h14v6H5zM8 5 6 2m10 3 2-3M8 18v4m8-4v4M2 12v5m20-5v5M9 7h.1m5.9 0h.1',
-    tr('فایل APK را در گوشی باز کنید. منبع و مجوزهای خواسته‌شده را پیش از تأیید نصب بررسی کنید.','Open the APK on your phone. Review the source and requested permissions before confirming installation.')],
-  linux: [tr('لینوکس','Linux'), tr('قابل حمل','Portable'), 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
-    tr('بایگانی را از حالت فشرده خارج کنید و برنامه را از همان پوشه اجرا کنید. برای اشتراک صفحه، مجوزها را بررسی کنید.','Extract the archive and run the client from that folder. Review screen sharing permissions.')],
-};
-const archNames = {x86_64:'x64', aarch64:'ARM64', armv7:'ARMv7'};
-const icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const { number, size, platforms, archNames, icon, tr } = catalog(fa);
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -177,11 +163,9 @@ function display(release, files, info) {
   osList.sort((a,b) => Number(b===info.platform) - Number(a===info.platform));
   const content = document.createDocumentFragment();
   for (const os of osList) {
-    const rows = files.filter(f => f.platform === os);
+    const rows = packagesFor(files, os, best);
     if (!rows.length) continue;
     const match = rows.includes(best);
-    rows.sort((a,b) => Number(b===best)-Number(a===best) ||
-      Object.keys(archNames).indexOf(a.arch) - Object.keys(archNames).indexOf(b.arch));
     const [label,kind,path,guide] = platforms[os];
     const card = el('article','platform' + (match ? ' match' : ''));
     const title = el('div','os');
@@ -216,8 +200,9 @@ function display(release, files, info) {
   $('status').replaceChildren(release.channel === 'preview' ? tr('نسخهٔ آزمایشی ','Preview ') : tr('نسخهٔ ','Release '),el('bdi','',release.version));
   $('manifest').hidden = true;
   // Enhanced guidance must never block the native package links.
-  import('./advisor.mjs?v=1227b').then(({setupAdvisor}) => {
-    setupAdvisor({files,release,best,info,openPackage,platforms,archNames,el,size,tr,icon});
+  import('./advisor.mjs?v=1227c').then(({setupAdvisor}) => {
+    const ordered = osList.flatMap(os => packagesFor(files, os, best));
+    setupAdvisor({files:ordered,release,best,info,openPackage,platforms,archNames,el,size,tr,icon});
   }).catch(() => { $('advisor').hidden = true; });
   const label = platforms[info.platform]?.[0];
   if (best) {
@@ -232,6 +217,11 @@ function display(release, files, info) {
 }
 async function load() {
   $('retry').hidden = true;
+  // Hide the publication snapshot while checking. A resolved but invalid manifest
+  // must never silently reactivate the previous release.
+  const snapshot = $('downloads').querySelector('.snapshot-link');
+  if (snapshot) $('downloads').hidden = true;
+  let receivedManifest = false;
   $('status').textContent = tr('در حال بررسی نسخه‌ها…','Checking releases…');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(),12000);
@@ -240,12 +230,23 @@ async function load() {
       fetch('/downloads/manifest.json',{cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'}), device()
     ]);
     if (!response.ok) throw Error();
+    receivedManifest = true;
     const release = await response.json();
-    display(release,readManifest(release),info);
+    if (!['preview','stable'].includes(release?.channel)) throw Error('Unknown release channel');
+    const files = readManifest(release);
+    if (files.length !== release.files.length || typeof release.commit !== 'string' ||
+        !/^[a-f0-9]{40}$/.test(release.commit)) throw Error('Incomplete or ambiguous release');
+    display(release,files,info);
   } catch {
-    $('status').textContent = tr('فهرست دانلود در دسترس نیست.','Download list unavailable.');
+    if (receivedManifest) {
+      $('downloads').replaceChildren();
+      document.getElementById('release-data')?.remove();
+    }
+    $('status').textContent = !receivedManifest && snapshot ?
+      tr('بررسی نسخهٔ فعلی ممکن نشد. فهرست زیر ممکن است قدیمی باشد.','Could not check the current release. The list below may be outdated.') :
+      tr('فهرست دانلود در دسترس نیست.','Download list unavailable.');
     $('retry').hidden = false;
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); $('downloads').hidden = false; }
 }
 $('retry').onclick = load;
 load();
