@@ -1,5 +1,6 @@
 <script setup>
 import { catalog, packagesFor } from '../../../web/catalog.mjs'
+import { deviceFirst } from '../../shared/device.mjs'
 import { routeTo } from '../../shared/routes.mjs'
 const props = defineProps(['fa','release','device','best','lang','full'])
 const emit = defineEmits(['open','retry','chooseRole'])
@@ -8,6 +9,7 @@ const os = ref('')
 const buckets = computed(() => Object.keys(platforms).map(key => ({
   key, name:platforms[key][0], files:packagesFor(props.release?.files || [],key,props.best)
 })).filter(group => group.files.length))
+const ordered = computed(() => deviceFirst(buckets.value,props.device))
 const forPhone = computed(() => routeTo(props.lang,'download') + '?os=android#download')
 const phone = ref(), copied = ref('')
 const note = computed(() => {
@@ -65,7 +67,7 @@ onMounted(() => {
         </div>
       </div>
       <div class="packages" :class="{ single:os }">
-        <article v-for="group in buckets" v-show="!os || os === group.key" :key="group.key" class="slab package" :class="{ recommended:best?.platform === group.key }">
+        <article v-for="group in ordered" v-show="!os || os === group.key" :key="group.key" class="slab package" :class="{ recommended:best?.platform === group.key }">
           <div class="stack">
             <div class="line">
               <div class="withIcon">

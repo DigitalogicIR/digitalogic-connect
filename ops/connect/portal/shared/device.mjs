@@ -68,3 +68,11 @@ export function watchDevice(update) {
     stop() { active = false }
   }
 }
+
+// Keep the selector in a fixed order. Lift a supported OS above the fold
+// without picking a processor or hiding the rest of the catalog.
+export function deviceFirst(groups, device) {
+  const match = groups.find(group => group.key === device?.os)
+  if (!match || match === groups[0]) return groups
+  return [match, ...groups.filter(group => group !== match)]
+}

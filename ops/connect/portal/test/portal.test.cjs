@@ -68,3 +68,15 @@ test('SSR snapshot validates each version, redacts fields and preserves the last
   await assert.rejects(refresh(root,false,true),/Digest mismatch/)
   assert.equal(await fs.readFile(snapshot,'utf8'),prior)
 })
+
+test('platform cards put the matching OS first without hiding alternatives or inferring the processor', async () => {
+  const {deviceFirst,recommended} = await devices
+  const groups = ['windows','android','linux'].map(key=>({key}))
+  const android = {os:'android',arch:''}
+  assert.deepEqual(deviceFirst(groups,android).map(g=>g.key),['android','windows','linux'])
+  assert.deepEqual(deviceFirst(groups,{os:'linux'}).map(g=>g.key),['linux','windows','android'])
+  assert.equal(deviceFirst(groups,{os:'ios'}),groups)
+  assert.equal(deviceFirst(groups,undefined),groups)
+  assert.equal(groups[0].key,'windows')
+  assert.equal(recommended([{platform:'android',arch:'aarch64'}],android),undefined)
+})
