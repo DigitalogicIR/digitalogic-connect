@@ -1,0 +1,20 @@
+{
+  "name": "digitalogic-connect-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "1.2.169",
+    "@nuxt/ui": "4.13.3",
+    "bootstrap": "5.3.8",
+    "nuxt": "4.7.1",
+    "qrcode": "1.5.4",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.48",
+    "vue-router": "5.7.7"
+  }
+}

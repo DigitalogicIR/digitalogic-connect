@@ -26,4 +26,4 @@ To apply the Connect patch series on the documented base in a new branch, run `g
 
 `ops/connect/install-server.sh` installs checksum-pinned RustDesk Server OSS with a persistent Ed25519 key. Its allowlist is scoped to the Connect ports. Use `id.connect.digitalogic.ir` for rendezvous and `relay.connect.digitalogic.ir` for relay. Back up the server state before an upgrade and maintain the authorized client networks in the dedicated nftables sets. The relay has no web client endpoint exposed.
 
-The public bilingual download page and checksum-verifying scripts are at [downloads.connect.digitalogic.ir](https://downloads.connect.digitalogic.ir/). The release manifest is published only after the referenced files are present.
+The public bilingual download page and checksum-verifying scripts are at [connect.digitalogic.ir](https://connect.digitalogic.ir/). The release manifest is published only after the referenced files are present.

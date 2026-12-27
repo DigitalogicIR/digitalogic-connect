@@ -4,9 +4,9 @@
 
 Digitalogic Connect is a RustDesk-based remote desktop client for Digitalogic devices and support sessions. The client offers English and Persian with left-to-right and right-to-left layouts.
 
-[Download · English](https://downloads.connect.digitalogic.ir/) · [دانلود · فارسی](https://downloads.connect.digitalogic.ir/fa.html) · [SHA-256 manifest](https://downloads.connect.digitalogic.ir/downloads/manifest.json)
+[Download · English](https://connect.digitalogic.ir/en) · [دانلود · فارسی](https://connect.digitalogic.ir/) · [SHA-256 manifest](https://connect.digitalogic.ir/downloads/manifest.json)
 
-The download site serves the current preview for Windows, Linux, and Android. The [PowerShell downloader](https://downloads.connect.digitalogic.ir/get-connect.ps1) selects a Windows architecture. The [Bash downloader](https://downloads.connect.digitalogic.ir/get-connect.sh) detects the Linux architecture and accepts an explicit Android architecture. Both verify the downloaded file against the release manifest.
+The download site serves the current preview for Windows, Linux, and Android. The [PowerShell downloader](https://connect.digitalogic.ir/get-connect.ps1) selects a Windows architecture. The [Bash downloader](https://connect.digitalogic.ir/get-connect.sh) detects the Linux architecture and accepts an explicit Android architecture. Both verify the downloaded file against the release manifest.
 
 ## Connection routes
 
