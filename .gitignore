@@ -63,5 +63,6 @@ flutter/web/
 flutter/*.sh
 
 /flutter/assets/ConnectYekanBakhVF.ttf
+/flutter/assets/ConnectYekanBakhFaNumVF.ttf
 /flutter/assets/ConnectIntra.ttf
 /flutter/assets/ConnectFontLicense.txt

@@ -16,6 +16,10 @@ Use the **Digitalogic Connect builds** workflow. Its artifacts are candidates. V
 
 The two custom fonts can be staged using `python ops/connect/stage-fonts.py --yekan-bakh /path/to/font.ttf --intra /path/to/font.ttf --license-notice /path/to/notice.txt`. Without supplied licensed font files the client uses platform fonts. Do not remove the shipped RustDesk AGPL notices.
 
+For private Persian builds, inspect the variable font's `wght` axis before staging. A file can load successfully while drawing hairline body text. The verified Yekan Bakh VF face used the 1–1000 range with a 445 default. Preserve the licensed original. Use a permitted private copy with a readable default or apply explicit weights. Stage the face before packaging and signing. The optional Persian-digit face `ConnectYekanBakhFaNumVF.ttf` takes precedence for Persian when supplied. Check it independently.
+
+Inspect the built package's Flutter asset manifest and actual font bytes, then compare the running workspace and settings at normal and large text sizes in both themes. Test labels, descriptions, values, navigation and disabled switches. A translated screenshot alone does not demonstrate font coverage. Keep the public fallback builds and the private branded builds clearly identified.
+
 To apply the Connect patch series on the documented base in a new branch, run `git am --3way path/to/digitalogic-connect.mbox`. Alternatively, fetch `connect/stable` from the fork. For new upstream releases, create a candidate from the exact upstream tag, replay the patches, and rerun candidate tests before updating `connect/stable`. The upstream tracking workflow moves only the mirror branch and reports the latest stable tag.
 
 ## Server and release distribution

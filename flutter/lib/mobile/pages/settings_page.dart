@@ -18,6 +18,7 @@ import '../../common/widgets/login.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
+import '../widgets/connect_settings.dart';
 import '../widgets/deploy_dialog.dart';
 import '../../models/shortcut_model.dart';
 import '../widgets/dialog.dart';
@@ -307,7 +308,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     final List<AbstractSettingsTile> enhancementsTiles = [];
     final enable2fa = bind.mainHasValid2FaSync();
     final List<AbstractSettingsTile> tfaTiles = [
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Text(translate('enable-2fa-title')),
         initialValue: enable2fa,
         onToggle: (v) async {
@@ -326,7 +327,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         },
       ),
       if (enable2fa)
-        SettingsTile.switchTile(
+        ConnectSettingsTile.switchTile(
           title: Text(translate('Telegram bot')),
           initialValue: bind.mainHasValidBotSync(),
           onToggle: (v) async {
@@ -345,7 +346,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           },
         ),
       if (enable2fa)
-        SettingsTile.switchTile(
+        ConnectSettingsTile.switchTile(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -370,7 +371,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 },
         ),
       if (enable2fa && _enableTrustedDevices)
-        SettingsTile(
+        ConnectSettingsTile(
           title: Text(translate('Trust duration (days)')),
           trailing: trustedDeviceExpiration(
             enabled: true,
@@ -381,7 +382,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           ),
         ),
       if (enable2fa && _enableTrustedDevices)
-        SettingsTile(
+        ConnectSettingsTile(
             title: Text(translate('Manage trusted devices')),
             trailing: Icon(Icons.arrow_forward_ios),
             onPressed: (context) {
@@ -391,7 +392,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             })
     ];
     SettingsTile connectDiscoveryTile(String key, String title) {
-      return SettingsTile.switchTile(
+      return ConnectSettingsTile.switchTile(
         title: Text(translate(title)),
         initialValue: option2bool(key, bind.mainGetOptionSync(key: key)),
         onToggle: isOptionFixed(key) ? null : (enabled) async {
@@ -411,7 +412,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         connectDiscoveryTile(
           'allow-connect-hostnames', 'Allow direct hostname connections'),
       ],
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Text(translate('Deny LAN discovery')),
         initialValue: _denyLANDiscovery,
         onToggle: isOptionFixed(kOptionEnableLanDiscovery)
@@ -427,7 +428,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 });
               },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Row(children: [
           Expanded(child: Text(translate('Use IP Whitelisting'))),
           Offstage(
@@ -450,7 +451,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           changeWhiteList(callback: update);
         },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Row(children: [
           Expanded(child: Text(translate('Use ID whitelisting'))),
           Offstage(
@@ -473,7 +474,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           changeIdWhiteList(callback: update);
         },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Text(translate('Adaptive bitrate')),
         initialValue: _enableAbr,
         onToggle: isOptionFixed(kOptionEnableAbr)
@@ -486,7 +487,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 });
               },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Text(translate('Enable recording session')),
         initialValue: _enableRecordSession,
         onToggle: isOptionFixed(kOptionEnableRecordSession)
@@ -500,7 +501,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 });
               },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -547,7 +548,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 setState(() {});
               },
       ),
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -598,7 +599,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     if (_hasIgnoreBattery) {
       enhancementsTiles.insert(
           0,
-          SettingsTile.switchTile(
+          ConnectSettingsTile.switchTile(
               initialValue: _ignoreBatteryOpt,
               title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,7 +634,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 }
               }));
     }
-    enhancementsTiles.add(SettingsTile.switchTile(
+    enhancementsTiles.add(ConnectSettingsTile.switchTile(
         initialValue: _enableStartOnBoot,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(translate('Start on boot')),
@@ -668,7 +669,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
 
     if (!bind.isCustomClient()) {
       enhancementsTiles.add(
-        SettingsTile.switchTile(
+        ConnectSettingsTile.switchTile(
           initialValue: _checkUpdateOnStartup,
           title:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -683,7 +684,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     }
 
     enhancementsTiles.add(
-      SettingsTile.switchTile(
+      ConnectSettingsTile.switchTile(
         initialValue: _showTerminalExtraKeys,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(translate('Show terminal extra keys')),
@@ -715,7 +716,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
       gFFI.serverModel.androidUpdatekeepScreenOn();
     }
 
-    enhancementsTiles.add(SettingsTile.switchTile(
+    enhancementsTiles.add(ConnectSettingsTile.switchTile(
         initialValue: !_floatingWindowDisabled,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(translate('Floating window')),
@@ -753,14 +754,14 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     final hideSecuritySettings =
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) == 'Y';
     final downloadUri = connectDownloadUri(connectLocale().languageCode);
-    final settings = SettingsList(
+    final settings = ConnectSettingsList(
       sections: [
         customClientSection,
         if (!bind.isDisableAccount())
-          SettingsSection(
+          ConnectSettingsSection(
             title: Text(translate('Account')),
             tiles: [
-              SettingsTile(
+              ConnectSettingsTile(
                 title: Obx(() => Text(gFFI.userModel.userName.value.isEmpty
                     ? translate('Login')
                     : '${translate('Logout')} (${gFFI.userModel.accountLabelWithHandle})')),
@@ -785,9 +786,9 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               ),
             ],
           ),
-        SettingsSection(title: Text(translate("Settings")), tiles: [
+        ConnectSettingsSection(title: Text(translate("Settings")), tiles: [
           if (!disabledSettings && !_hideNetwork && !_hideServer)
-            SettingsTile(
+            ConnectSettingsTile(
                 title: Text(translate('ID/Relay Server')),
                 leading: Icon(Icons.cloud),
                 onPressed: (context) {
@@ -797,21 +798,21 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   });
                 }),
           if (!_hideNetwork && !_hideProxy)
-            SettingsTile(
+            ConnectSettingsTile(
                 title: Text(translate('Socks5/Http(s) Proxy')),
                 leading: Icon(Icons.network_ping),
                 onPressed: (context) {
                   changeSocks5Proxy();
                 }),
           if (isAndroid && !bind.isOutgoingOnly())
-            SettingsTile(
+            ConnectSettingsTile(
                 title: Text(translate('Deploy')),
                 leading: Icon(Icons.cloud_upload),
                 onPressed: (context) {
                   showDeployDialog();
                 }),
           if (!disabledSettings && !_hideNetwork && !_hideWebSocket)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Use WebSocket')),
               initialValue: _allowWebSocket,
               onToggle: isOptionFixed(kOptionAllowWebSocket)
@@ -826,7 +827,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (!_isUsingPublicServer)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Allow insecure TLS fallback')),
               initialValue: _allowInsecureTlsFallback,
               onToggle: isOptionFixed(kOptionAllowInsecureTLSFallback)
@@ -842,7 +843,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (isAndroid && !outgoingOnly && !_isUsingPublicServer)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Disable UDP')),
               initialValue: _disableUdp,
               onToggle: isOptionFixed(kOptionDisableUdp)
@@ -858,7 +859,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (!incomingOnly)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Enable TCP hole punching')),
               initialValue: _enableTcpPunch,
               onToggle: isOptionFixed(kOptionEnableTcpPunch)
@@ -873,7 +874,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (!incomingOnly)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Enable UDP hole punching')),
               initialValue: _enableUdpPunch,
               onToggle: isOptionFixed(kOptionEnableUdpPunch)
@@ -888,7 +889,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (!incomingOnly)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Enable IPv6 P2P connection')),
               initialValue: _enableIpv6Punch,
               onToggle: isOptionFixed(kOptionEnableIpv6Punch)
@@ -903,7 +904,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     },
             ),
           if (!incomingOnly)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Enable WebRTC P2P connection')),
               initialValue: _enableWebrtc,
               onToggle: isOptionFixed(kOptionEnableWebrtc)
@@ -917,7 +918,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          SettingsTile(
+          ConnectSettingsTile(
               title: Text(translate('Language')),
               description: Text(
                   connectLocale().languageCode == 'fa' ? 'فارسی' : 'English'),
@@ -925,7 +926,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               onPressed: (context) {
                 showLanguageSettings(gFFI.dialogManager);
               }),
-          SettingsTile(
+          ConnectSettingsTile(
             title: Text(translate(
                 Theme.of(context).brightness == Brightness.light
                     ? 'Light Theme'
@@ -938,7 +939,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             },
           ),
           if (!disabledSettings)
-            SettingsTile.navigation(
+            ConnectSettingsTile.navigation(
               leading: Icon(Icons.keyboard_outlined),
               title: Text(translate('Keyboard shortcuts')),
               description: Text(ShortcutModel.isEnabled()
@@ -956,7 +957,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               },
             ),
           if (!bind.isDisableAccount())
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title: Text(translate('note-at-conn-end-tip')),
               initialValue: _allowAskForNoteAtEndOfConnection,
               onToggle: (v) async {
@@ -974,7 +975,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               },
             ),
           if (!incomingOnly)
-            SettingsTile.switchTile(
+            ConnectSettingsTile.switchTile(
               title:
                   Text(translate('keep-awake-during-outgoing-sessions-label')),
               initialValue: _preventSleepWhileConnected,
@@ -988,8 +989,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             ),
         ]),
         if (isAndroid)
-          SettingsSection(title: Text(translate('Hardware Codec')), tiles: [
-            SettingsTile.switchTile(
+          ConnectSettingsSection(title: Text(translate('Hardware Codec')), tiles: [
+            ConnectSettingsTile.switchTile(
               title: Text(translate('Enable hardware codec')),
               initialValue: _enableHardwareCodec,
               onToggle: isOptionFixed(kOptionEnableHwcodec)
@@ -1005,11 +1006,11 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             ),
           ]),
         if (isAndroid)
-          SettingsSection(
+          ConnectSettingsSection(
             title: Text(translate("Recording")),
             tiles: [
               if (!outgoingOnly)
-                SettingsTile.switchTile(
+                ConnectSettingsTile.switchTile(
                   title:
                       Text(translate('Automatically record incoming sessions')),
                   initialValue: _autoRecordIncomingSession,
@@ -1030,7 +1031,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                         },
                 ),
               if (!incomingOnly)
-                SettingsTile.switchTile(
+                ConnectSettingsTile.switchTile(
                   title:
                       Text(translate('Automatically record outgoing sessions')),
                   initialValue: _autoRecordOutgoingSession,
@@ -1050,7 +1051,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                           });
                         },
                 ),
-              SettingsTile(
+              ConnectSettingsTile(
                 title: Text(translate("Directory")),
                 description: Text(bind.mainVideoSaveDirectory(root: false)),
               ),
@@ -1060,12 +1061,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             !disabledSettings &&
             !outgoingOnly &&
             !hideSecuritySettings)
-          SettingsSection(title: Text('2FA'), tiles: tfaTiles),
+          ConnectSettingsSection(title: Text('2FA'), tiles: tfaTiles),
         if (isAndroid &&
             !disabledSettings &&
             !outgoingOnly &&
             !hideSecuritySettings)
-          SettingsSection(
+          ConnectSettingsSection(
             title: Text(translate("Share screen")),
             tiles: shareScreenTiles,
           ),
@@ -1074,26 +1075,26 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             !disabledSettings &&
             !outgoingOnly &&
             !hideSecuritySettings)
-          SettingsSection(
+          ConnectSettingsSection(
             title: Text(translate("Enhancements")),
             tiles: enhancementsTiles,
           ),
-        SettingsSection(
+        ConnectSettingsSection(
           title: Text(translate("About")),
           tiles: [
-            SettingsTile(
+            ConnectSettingsTile(
               title: const Text(connectDisplayName),
               description: Text('${translate('Version')}: $version'),
               leading: const Icon(Icons.info),
             ),
-            SettingsTile(
+            ConnectSettingsTile(
               title: Text(translate('Download')),
               description:
                   Text(downloadUri.host, textDirection: TextDirection.ltr),
               onPressed: (_) => launchUrl(downloadUri),
               leading: const Icon(Icons.download),
             ),
-            SettingsTile(
+            ConnectSettingsTile(
                 title: Text(translate("Build Date")),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
@@ -1101,7 +1102,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 ),
                 leading: Icon(Icons.query_builder)),
             if (isAndroid)
-              SettingsTile(
+              ConnectSettingsTile(
                   onPressed: (context) => onCopyFingerprint(_fingerprint),
                   title: Text(translate("Fingerprint")),
                   value: Padding(
@@ -1109,7 +1110,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     child: Text(_fingerprint),
                   ),
                   leading: Icon(Icons.fingerprint)),
-            SettingsTile(
+            ConnectSettingsTile(
                 onPressed: (context) => onCopyId(_myId),
                 title: Text(translate("ID")),
                 value: Padding(
@@ -1117,12 +1118,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   child: Text(_myId),
                 ),
                 leading: Icon(Icons.perm_identity)),
-            SettingsTile(
+            ConnectSettingsTile(
               title: Text(translate('powered_by_me')),
               onPressed: (_) => launchUrlString('https://rustdesk.com/'),
               leading: const Icon(Icons.open_in_new),
             ),
-            SettingsTile(
+            ConnectSettingsTile(
               title: Text('${translate("Privacy Statement")} (RustDesk)'),
               onPressed: (context) =>
                   launchUrlString('https://rustdesk.com/privacy.html'),
@@ -1147,10 +1148,10 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
   }
 
   defaultDisplaySection() {
-    return SettingsSection(
+    return ConnectSettingsSection(
       title: Text(translate("Display Settings")),
       tiles: [
-        SettingsTile(
+        ConnectSettingsTile(
             title: Text(translate('Display Settings')),
             leading: Icon(Icons.desktop_windows_outlined),
             trailing: Icon(Icons.arrow_forward_ios),
@@ -1305,8 +1306,8 @@ class __DisplayPageState extends State<_DisplayPage> {
         title: Text(translate('Display Settings')),
         centerTitle: true,
       ),
-      body: SettingsList(sections: [
-        SettingsSection(
+      body: ConnectSettingsList(sections: [
+        ConnectSettingsSection(
           tiles: [
             _getPopupDialogRadioEntry(
               title: 'Default View Style',
@@ -1363,7 +1364,7 @@ class __DisplayPageState extends State<_DisplayPage> {
             ),
           ],
         ),
-        SettingsSection(
+        ConnectSettingsSection(
           title: Text(translate('Other Default Options')),
           tiles:
               otherDefaultSettings().map((e) => otherRow(e.$1, e.$2)).toList(),
@@ -1375,7 +1376,7 @@ class __DisplayPageState extends State<_DisplayPage> {
   SettingsTile otherRow(String label, String key) {
     final value = getOtherDefaultSettingOption(key) == 'Y';
     final isOptFixed = isOtherDefaultSettingReadOnly(key);
-    return SettingsTile.switchTile(
+    return ConnectSettingsTile.switchTile(
       initialValue: value,
       title: Text(translate(label)),
       onToggle: isOptFixed
@@ -1497,7 +1498,7 @@ SettingsTile _getPopupDialogRadioEntry({
     }, backDismiss: true, clickMaskDismiss: true);
   }
 
-  return SettingsTile(
+  return ConnectSettingsTile(
     title: Text(translate(title)),
     onPressed: asyncSetter == null ? null : (context) => showDialog(),
     value: Padding(
