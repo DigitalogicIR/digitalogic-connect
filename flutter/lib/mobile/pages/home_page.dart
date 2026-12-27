@@ -7,6 +7,7 @@ import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/platform_model.dart';
 import '../../models/state_model.dart';
+import '../widgets/connect_surface.dart';
 import 'connection_page.dart';
 
 abstract class PageShape extends Widget {
@@ -61,6 +62,8 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final duration = connectMotion(context);
     return WillPopScope(
         onWillPop: () async {
           if (_selectedIndex != 0) {
@@ -73,22 +76,37 @@ class HomePageState extends State<HomePage> {
           return false;
         },
         child: Scaffold(
-          // backgroundColor: MyTheme.grayBg,
           appBar: AppBar(
             centerTitle: true,
             title: appTitle(),
             actions: _pages.elementAt(_selectedIndex).appBarActions,
           ),
-          bottomNavigationBar: BottomNavigationBar(
+          bottomNavigationBar: _pages.length < 2 ? null : BottomNavigationBar(
             key: navigationBarKey,
-            items: _pages
-                .map((page) =>
-                    BottomNavigationBarItem(icon: page.icon, label: page.title))
-                .toList(),
+            items: [
+              for (final page in _pages)
+                BottomNavigationBarItem(
+                  icon: AnimatedContainer(
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
+                    margin: const EdgeInsets.only(bottom: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: page == _pages[_selectedIndex]
+                          ? colors.primaryContainer
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: page.icon,
+                  ),
+                  label: page.title,
+                  tooltip: page.title,
+                ),
+            ],
             currentIndex: _selectedIndex,
             type: BottomNavigationBarType.fixed,
-            selectedItemColor: MyTheme.accent, //
-            unselectedItemColor: MyTheme.darkGray,
+            selectedFontSize: 12,
+            unselectedFontSize: 12,
             onTap: (index) => setState(() {
               // close chat overlay when go chat page
               if (_selectedIndex != index) {
@@ -102,7 +120,17 @@ class HomePageState extends State<HomePage> {
               }
             }),
           ),
-          body: _pages.elementAt(_selectedIndex),
+          body: TweenAnimationBuilder<double>(
+            key: ValueKey(_selectedIndex),
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: _pages[_selectedIndex],
+            builder: (context, value, child) => Transform.translate(
+              offset: Offset(0, 8 * (1 - value)),
+              child: Opacity(opacity: 0.82 + 0.18 * value, child: child),
+            ),
+          ),
         ));
   }
 
@@ -132,8 +160,11 @@ class HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    "${currentUser.firstName}   ${currentUser.id}",
+                  Flexible(
+                    child: Text(
+                      "${currentUser.firstName}   \u2066${currentUser.id}\u2069",
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   if (connected)
                     Container(
@@ -150,7 +181,27 @@ class HomePageState extends State<HomePage> {
         ],
       );
     }
-    return const Text(connectDisplayName);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xff00a8df), Color(0xff224ad0)],
+            ),
+          ),
+          child: const Icon(Icons.devices_rounded, color: Colors.white, size: 21),
+        ),
+        const SizedBox(width: 10),
+        Text(connectLocale().languageCode == 'fa' ? 'دیجی کانکت' : connectDisplayName),
+      ]),
+    );
   }
 }
 

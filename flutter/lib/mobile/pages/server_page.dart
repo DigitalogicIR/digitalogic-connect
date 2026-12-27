@@ -469,10 +469,15 @@ class ServerInfo extends StatelessWidget {
     const Color colorNegative = Colors.red;
     const double iconMarginRight = 15;
     const double iconSize = 24;
-    const TextStyle textStyleHeading = TextStyle(
-        fontSize: 16.0, fontWeight: FontWeight.bold, color: Colors.grey);
-    const TextStyle textStyleValue =
-        TextStyle(fontSize: 25.0, fontWeight: FontWeight.bold);
+    final theme = Theme.of(context);
+    final textStyleHeading = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final textStyleValue = theme.textTheme.headlineSmall?.copyWith(
+      color: theme.colorScheme.onSurface,
+      fontWeight: FontWeight.w700,
+    );
 
     void copyToClipboard(String value) {
       Clipboard.setData(ClipboardData(text: value));
@@ -519,47 +524,58 @@ class ServerInfo extends StatelessWidget {
               )
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(
-                model.serverId.value.text,
-                style: textStyleValue,
+              Flexible(
+                child: Text(
+                  model.serverId.value.text,
+                  style: textStyleValue,
+                  textDirection: TextDirection.ltr,
+                ),
               ),
               IconButton(
                   visualDensity: VisualDensity.compact,
+                  tooltip: MaterialLocalizations.of(context).copyButtonLabel,
                   icon: Icon(Icons.copy_outlined),
                   onPressed: () {
                     copyToClipboard(model.serverId.value.text.trim());
                   })
-            ]).marginOnly(left: 39, bottom: 10),
+            ]).marginOnly(bottom: 10),
             // Password
             Row(children: [
               const Icon(Icons.lock_outline, color: Colors.grey, size: iconSize)
                   .marginOnly(right: iconMarginRight),
-              Text(
-                translate('One-time Password'),
-                style: textStyleHeading,
+              Flexible(
+                child: Text(
+                  translate('One-time Password'),
+                  style: textStyleHeading,
+                ),
               )
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(
-                !showOneTime ? '-' : model.serverPasswd.value.text,
-                style: textStyleValue,
+              Flexible(
+                child: Text(
+                  !showOneTime ? '-' : model.serverPasswd.value.text,
+                  style: textStyleValue,
+                  textDirection: TextDirection.ltr,
+                ),
               ),
               !showOneTime
                   ? SizedBox.shrink()
                   : Row(children: [
                       IconButton(
                           visualDensity: VisualDensity.compact,
+                          tooltip: translate('Refresh Password'),
                           icon: const Icon(Icons.refresh),
                           onPressed: () => bind.mainUpdateTemporaryPassword()),
                       IconButton(
                           visualDensity: VisualDensity.compact,
+                          tooltip: MaterialLocalizations.of(context).copyButtonLabel,
                           icon: Icon(Icons.copy_outlined),
                           onPressed: () {
                             copyToClipboard(
                                 model.serverPasswd.value.text.trim());
                           })
                     ])
-            ]).marginOnly(left: 40, bottom: 15),
+            ]).marginOnly(bottom: 15),
             ConnectionStateNotification()
           ],
         ));
@@ -885,8 +901,10 @@ class PaddingCard extends StatelessWidget {
     return SizedBox(
         width: double.maxFinite,
         child: Card(
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
           margin: const EdgeInsets.fromLTRB(12.0, 10.0, 12.0, 0),
           child: Padding(

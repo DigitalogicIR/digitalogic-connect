@@ -29,7 +29,9 @@ import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 
 import '../consts.dart';
+import 'common/connect_typography.dart';
 import 'common/widgets/overlay.dart';
+import 'mobile/widgets/connect_surface.dart';
 import 'mobile/pages/file_manager_page.dart';
 import 'mobile/pages/remote_page.dart';
 import 'mobile/pages/view_camera_page.dart';
@@ -644,7 +646,7 @@ final ButtonStyle flatButtonStyle = TextButton.styleFrom(
   ),
 );
 
-const supportedLocales = [Locale('en'), Locale('fa')];
+const supportedLocales = [Locale(connectDefaultLanguage), Locale('en')];
 const connectDisplayName = 'Digitalogic Connect';
 final _connectFonts = <String>{};
 const connectMdnsOption = 'allow-connect-mdns';
@@ -658,36 +660,38 @@ Future<void> syncAndroidConnectDiscovery() async {
 }
 
 Future<void> loadConnectFonts() async {
-  final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
-  for (final (family, filename) in const [
-    ('ConnectYekanBakhVF', 'ConnectYekanBakhVF.ttf'),
-    ('ConnectIntra', 'ConnectIntra.ttf'),
-  ]) {
-    final path = 'assets/$filename';
-    if (assets.listAssets().contains(path) && _connectFonts.add(family)) {
-      final loader = FontLoader(family)..addFont(rootBundle.load(path));
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  final assets = manifest.listAssets().toSet();
+  for (final entry in connectFontAssets.entries) {
+    final path = 'assets/${entry.value}';
+    if (!assets.contains(path) || _connectFonts.contains(entry.key)) continue;
+    try {
+      final loader = FontLoader(entry.key)..addFont(rootBundle.load(path));
       await loader.load();
+      _connectFonts.add(entry.key);
+    } catch (error) {
+      debugPrint('Could not load ${entry.key} (${error.runtimeType})');
     }
   }
 }
 
 ThemeData connectTheme(ThemeData base) {
-  final family =
-      connectLocale().languageCode == 'fa' ? 'ConnectYekanBakhVF' : 'ConnectIntra';
-  if (!_connectFonts.contains(family)) return base;
-  return base.copyWith(
-    textTheme: base.textTheme.apply(fontFamily: family),
-    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: family),
+  final families =
+      connectFontFamilies(connectLocale().languageCode, _connectFonts);
+  TextTheme applyFonts(TextTheme text) => text.apply(
+        fontFamily: families.first,
+        fontFamilyFallback: families.skip(1).toList(),
+      );
+  final theme = base.copyWith(
+    textTheme: applyFonts(base.textTheme),
+    primaryTextTheme: applyFonts(base.primaryTextTheme),
   );
+  return isAndroid || isIOS ? connectMobileTheme(theme) : theme;
 }
 
-Locale connectLocale() {
-  final saved = bind.mainGetLocalOption(key: kCommConfKeyLang);
-  final language = saved.isEmpty || saved == 'default'
-      ? WidgetsBinding.instance.platformDispatcher.locale.languageCode
-      : saved;
-  return Locale(language == 'fa' ? 'fa' : 'en');
-}
+Locale connectLocale() => Locale(
+      connectLanguageCode(bind.mainGetLocalOption(key: kCommConfKeyLang)),
+    );
 
 String formatDurationToTime(Duration duration) {
   var totalTime = duration.inSeconds;
@@ -1606,7 +1610,8 @@ String translate(String name) {
   if (name.startsWith('Failed to') && name.contains(': ')) {
     return name.split(': ').map((x) => translate(x)).join(': ');
   }
-  return platformFFI.translate(name, localeName);
+  // Rust applies the saved language before consulting this fallback.
+  return platformFFI.translate(name, connectDefaultLanguage);
 }
 
 // This function must be kept the same as the one in rust and sciter code.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auto_size_text_field/auto_size_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -11,11 +12,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 
 import '../../common.dart';
+import '../../common/connect_download.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
+import '../../common/connect_id.dart';
+import '../widgets/connect_surface.dart';
 import 'home_page.dart';
 
 /// Connection page for connecting to a remote peer.
@@ -67,6 +71,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
+        if (!mounted || _idController.id.isNotEmpty) return;
         if (lastRemoteId != _idController.id) {
           setState(() {
             _idController.id = lastRemoteId;
@@ -99,8 +104,8 @@ class _ConnectionPageState extends State<ConnectionPage> {
   /// Callback for the connect button.
   /// Connects to the selected peer.
   void onConnect() {
-    var id = _idController.id;
-    connect(context, id);
+    final id = _idController.id;
+    if (id.isNotEmpty) connect(context, id);
   }
 
   void onFocusChanged() {
@@ -124,44 +129,72 @@ class _ConnectionPageState extends State<ConnectionPage> {
         ? const SizedBox(height: 0)
         : InkWell(
             onTap: () async {
-              final url = 'https://rustdesk.com/download';
-              // https://pub.dev/packages/url_launcher#configuration
-              // https://developer.android.com/training/package-visibility/use-cases#open-urls-custom-tabs
-              //
-              // `await launchUrl(Uri.parse(url))` can also run if skip
-              // 1. The following check
-              // 2. `<action android:name="android.support.customtabs.action.CustomTabsService" />` in AndroidManifest.xml
-              //
-              // But it is better to add the check.
-              await launchUrl(Uri.parse(url));
+              await launchUrl(connectDownloadUri(connectLocale().languageCode));
             },
             child: Container(
                 alignment: AlignmentDirectional.center,
                 width: double.infinity,
-                color: Colors.pinkAccent,
+                color: Theme.of(context).colorScheme.primary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(translate('Download new version'),
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold))));
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        fontWeight: FontWeight.bold))));
   }
 
   /// UI for the remote ID TextField.
   /// Search for a peer and connect to it if the id exists.
   Widget _buildRemoteIDTextField() {
-    final w = SizedBox(
-      height: 84,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.all(Radius.circular(13)),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final w = AnimatedBuilder(
+      animation: _idFocusNode,
+      builder: (context, child) => AnimatedContainer(
+        duration: connectMotion(context),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
+        padding: const EdgeInsets.fromLTRB(14, 4, 10, 10),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _idFocusNode.hasFocus ? colors.primary : colors.outlineVariant,
           ),
-          child: Row(
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withOpacity(_idFocusNode.hasFocus ? 0.13 : 0.04),
+              offset: const Offset(0, 6),
+              blurRadius: 16,
+            ),
+          ],
+        ),
+        child: child,
+      ),
+      child: Column(
+        children: [
+          Row(children: [
+            Icon(Icons.desktop_windows_outlined, color: colors.primary, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                translate('Control Remote Desktop'),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: translate('Help'),
+              icon: Icon(Icons.help_outline_rounded, color: colors.onSurfaceVariant),
+              onPressed: () => launchUrl(connectNetworkUri(connectLocale().languageCode)),
+            ),
+          ]),
+          Row(
             children: <Widget>[
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.only(left: 16, right: 16),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: RawAutocomplete<Peer>(
                     optionsBuilder: (TextEditingValue textEditingValue) {
                       if (textEditingValue.text == '') {
@@ -230,29 +263,26 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         onChanged: (String text) {
                           _idController.id = text;
                         },
-                        style: const TextStyle(
-                          fontFamily: 'WorkSans',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 30,
-                          color: MyTheme.idColor,
+                        textDirection: TextDirection.ltr,
+                        textInputAction: TextInputAction.go,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 26,
+                          color: colors.onSurface,
                         ),
                         decoration: InputDecoration(
                           labelText: translate('Remote ID'),
-                          // hintText: 'Enter your remote ID',
                           border: InputBorder.none,
-                          helperStyle: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: MyTheme.darkGray,
-                          ),
-                          labelStyle: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                            letterSpacing: 0.2,
-                            color: MyTheme.darkGray,
+                          labelStyle: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        inputFormatters: [IDTextInputFormatter()],
+                        inputFormatters: [
+                          TextInputFormatter.withFunction((oldValue, newValue) =>
+                              newValue.copyWith(text: normalizeConnectId(newValue.text))),
+                          IDTextInputFormatter(),
+                        ],
                         onSubmitted: (_) {
                           onConnect();
                         },
@@ -278,7 +308,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                       }
                       maxHeight = maxHeight.clamp(0, 200);
                       return Align(
-                          alignment: Alignment.topLeft,
+                          alignment: AlignmentDirectional.topStart,
                           child: Container(
                               decoration: BoxDecoration(
                                 boxShadow: [
@@ -327,25 +357,30 @@ class _ConnectionPageState extends State<ConnectionPage> {
               Obx(() => Offstage(
                     offstage: _idEmpty.value,
                     child: IconButton(
-                        onPressed: () {
-                          setState(() {
-                            _idController.clear();
-                          });
-                        },
-                        icon: Icon(Icons.clear, color: MyTheme.darkGray)),
+                      tooltip: translate('Clear'),
+                      onPressed: () {
+                        setState(_idController.clear);
+                        _idFocusNode.requestFocus();
+                      },
+                      icon: Icon(Icons.clear, color: colors.onSurfaceVariant),
+                    ),
                   )),
-              SizedBox(
-                width: 60,
-                height: 60,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_forward,
-                      color: MyTheme.darkGray, size: 45),
-                  onPressed: onConnect,
-                ),
-              ),
+              Obx(() => Material(
+                    color: _idEmpty.value ? colors.primaryContainer : colors.primary,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: IconButton(
+                      tooltip: translate('Connect'),
+                      constraints: const BoxConstraints.tightFor(width: 50, height: 50),
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      color: colors.onPrimary,
+                      disabledColor: colors.onSurfaceVariant,
+                      onPressed: _idEmpty.value ? null : onConnect,
+                    ),
+                  )),
             ],
           ),
-        ),
+        ],
       ),
     );
     final child = Column(children: [

@@ -13,6 +13,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include <windows.h>
+#include <dwmapi.h>
 
 #include <optional>
 #include <memory>
@@ -20,6 +21,42 @@
 #include "win32_desktop.h"
 
 namespace {
+
+constexpr char kBackdropChannel[] = "ir.digitalogic.connect/backdrop";
+
+// Documented DWM attribute values allow builds with a Windows 10 SDK.
+// Windows 11 build 22621 introduced system backdrops. Probe the actual API
+// result instead of assuming support based on a reported OS version.
+constexpr DWORD kImmersiveDarkMode = 20;
+constexpr DWORD kSystemBackdropType = 38;
+constexpr DWORD kNone = 1;
+constexpr DWORD kMica = 2;     // DWMSBT_MAINWINDOW
+constexpr DWORD kAcrylic = 3;  // DWMSBT_TRANSIENTWINDOW
+
+bool CanShowBackdrop(HWND hwnd) {
+  BOOL composition = FALSE;
+  BOOL animations = FALSE;
+  HIGHCONTRASTW contrast{};
+  contrast.cbSize = sizeof(contrast);
+  if (GetSystemMetrics(SM_REMOTESESSION) ||
+      (GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED) ||
+      FAILED(DwmIsCompositionEnabled(&composition)) || !composition ||
+      !SystemParametersInfoW(SPI_GETHIGHCONTRAST, contrast.cbSize, &contrast, 0) ||
+      (contrast.dwFlags & HCF_HIGHCONTRASTON) ||
+      !SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) ||
+      !animations) {
+    return false;
+  }
+  // An absent preference leaves Windows in charge of the default.
+  DWORD transparency = 0;
+  DWORD bytes = sizeof(transparency);
+  const LSTATUS status = RegGetValueW(
+      HKEY_CURRENT_USER,
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &transparency, &bytes);
+  return status == ERROR_FILE_NOT_FOUND ||
+         (status == ERROR_SUCCESS && transparency != 0);
+}
 
 // If the window is resized between the creation of the Flutter surface and the
 // present of the first frame - which is what the PowerToys FancyZones option
@@ -87,6 +124,39 @@ FlutterWindow::FlutterWindow(const flutter::DartProject& project)
 
 FlutterWindow::~FlutterWindow() {}
 
+void FlutterWindow::RefreshBackdrop(bool notify) {
+  const HWND hwnd = GetHandle();
+  if (!hwnd || !flutter_controller_) {
+    return;
+  }
+  const bool was_active = backdrop_active_;
+  bool active = false;
+  if (backdrop_style_ != kNone && CanShowBackdrop(hwnd)) {
+    const BOOL dark = backdrop_dark_ ? TRUE : FALSE;
+    const MARGINS full{-1, -1, -1, -1};
+    active = SUCCEEDED(DwmSetWindowAttribute(hwnd, kSystemBackdropType,
+                                             &backdrop_style_, sizeof(DWORD))) &&
+             SUCCEEDED(DwmSetWindowAttribute(hwnd, kImmersiveDarkMode,
+                                             &dark, sizeof(dark))) &&
+             SUCCEEDED(DwmExtendFrameIntoClientArea(hwnd, &full));
+  }
+  if (!active && (was_active || backdrop_style_ != kNone)) {
+    const MARGINS reset{};
+    const BOOL light = FALSE;
+    DwmSetWindowAttribute(hwnd, kSystemBackdropType, &kNone, sizeof(kNone));
+    DwmSetWindowAttribute(hwnd, kImmersiveDarkMode, &light, sizeof(light));
+    DwmExtendFrameIntoClientArea(hwnd, &reset);
+  }
+  backdrop_active_ = active;
+  if (notify && was_active != active) {
+    flutter::MethodChannel<> channel(flutter_controller_->engine()->messenger(),
+                                     kBackdropChannel,
+                                     &flutter::StandardMethodCodec::GetInstance());
+    channel.InvokeMethod("backdropChanged",
+                         std::make_unique<flutter::EncodableValue>(active));
+  }
+}
+
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
@@ -145,6 +215,39 @@ bool FlutterWindow::OnCreate() {
       }
     });
 
+  flutter::MethodChannel<> backdrop(
+      flutter_controller_->engine()->messenger(), kBackdropChannel,
+      &flutter::StandardMethodCodec::GetInstance());
+  backdrop.SetMethodCallHandler(
+      [this](const flutter::MethodCall<>& call,
+             std::unique_ptr<flutter::MethodResult<>> result) {
+        if (call.method_name() != "setBackdrop") {
+          result->NotImplemented();
+          return;
+        }
+        const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+        if (!args) {
+          result->Error("invalid_arguments", "Expected a backdrop request.");
+          return;
+        }
+        const auto style_it = args->find(flutter::EncodableValue("style"));
+        const auto dark_it = args->find(flutter::EncodableValue("dark"));
+        const auto* style = style_it == args->end() ? nullptr
+            : std::get_if<std::string>(&style_it->second);
+        const auto* dark = dark_it == args->end() ? nullptr
+            : std::get_if<bool>(&dark_it->second);
+        if (!style || !dark ||
+            (*style != "mica" && *style != "acrylic" && *style != "none")) {
+          result->Error("invalid_arguments", "Expected style and dark mode.");
+          return;
+        }
+        backdrop_style_ = *style == "mica" ? kMica :
+                          *style == "acrylic" ? kAcrylic : kNone;
+        backdrop_dark_ = *dark;
+        RefreshBackdrop(false);
+        result->Success(flutter::EncodableValue(backdrop_active_));
+      });
+
   DesktopMultiWindowSetWindowCreatedCallback([](void *controller) {
     auto *flutter_view_controller =
         reinterpret_cast<flutter::FlutterViewController *>(controller);
@@ -177,6 +280,14 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // The title-bar plugin resets frame margins before showing the window.
+  if (backdrop_style_ != kNone &&
+      (message == WM_SETTINGCHANGE || message == WM_THEMECHANGED ||
+       message == WM_DWMCOMPOSITIONCHANGED ||
+       (message == WM_SHOWWINDOW && wparam == TRUE))) {
+    RefreshBackdrop(true);
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

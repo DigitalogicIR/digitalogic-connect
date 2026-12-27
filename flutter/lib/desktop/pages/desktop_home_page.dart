@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
+import '../widgets/connect_surface.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
@@ -59,14 +60,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
-    return _buildBlock(
-        child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
-      ],
+    final fa = connectLocale().languageCode == 'fa';
+    final showUac = isWindows && !bind.mainIsInstalled() && !bind.isOutgoingOnly() &&
+        bind.mainGetBuildinOption(key: kOptionHideHelpCards) != 'Y';
+    final notice = ConnectUacNotice(
+      fa: fa,
+      onInstall: bind.isDisableInstallation() ? null : () async {
+        await rustDeskWinManager.closeAllSubWindows();
+        bind.mainGotoInstall();
+      },
+    );
+    return _buildBlock(child: ConnectWorkspace(
+      identity: buildLeftPane(context),
+      workspace: isIncomingOnly ? null : buildRightPane(context),
+      notice: showUac ? notice : null,
     ));
   }
 
@@ -80,18 +87,26 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
-      if (bind.isCustomClient())
-        Align(
-          alignment: Alignment.center,
-          child: loadPowered(context),
-        ),
-      Align(
-        alignment: Alignment.center,
-        child: loadLogo(),
-      ),
+      ConnectBrand(fa: connectLocale().languageCode == 'fa', icon: loadIcon(30)),
+      if (bind.isCustomClient()) Center(child: loadPowered(context)),
       buildTip(context),
-      if (!isOutgoingOnly) buildIDBoard(context),
-      if (!isOutgoingOnly) buildPasswordBoard(context),
+      if (!isOutgoingOnly)
+        ConnectSurface(child: Column(children: [
+          const SizedBox(height: 10),
+          buildIDBoard(context),
+          const Divider(height: 15, indent: 16, endIndent: 16),
+          buildPasswordBoard(context),
+        ])),
+      if (isIncomingOnly && isWindows && !bind.mainIsInstalled() &&
+          bind.mainGetBuildinOption(key: kOptionHideHelpCards) != 'Y')
+        Padding(padding: const EdgeInsets.only(top: 10),
+          child: ConnectUacNotice(
+            fa: connectLocale().languageCode == 'fa',
+            onInstall: bind.isDisableInstallation() ? null : () async {
+              await rustDeskWinManager.closeAllSubWindows();
+              bind.mainGotoInstall();
+            },
+          )),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
@@ -129,22 +144,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: isIncomingOnly ? 280.0 : 200.0,
-        color: Theme.of(context).colorScheme.background,
+        width: isIncomingOnly ? 280.0 : (MediaQuery.sizeOf(context).width * .34).clamp(230.0, 296.0).toDouble(),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 4, 12),
         child: Stack(
           children: [
-            Column(
-              children: [
-                SingleChildScrollView(
-                  controller: _leftPaneScrollController,
-                  child: Column(
-                    key: _childKey,
-                    children: children,
-                  ),
-                ),
-                Expanded(child: Container())
-              ],
-            ),
+            Positioned.fill(child: SingleChildScrollView(
+              controller: _leftPaneScrollController,
+              child: Column(key: _childKey, children: children),
+            )),
             if (isOutgoingOnly)
               Positioned(
                 bottom: 6,
@@ -179,17 +186,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   buildRightPane(BuildContext context) {
-    return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: ConnectionPage(),
-    );
+    return const ConnectionPage();
   }
 
   buildIDBoard(BuildContext context) {
     final model = gFFI.serverModel;
     return Container(
-      margin: const EdgeInsets.only(left: 20, right: 11),
-      height: 57,
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      height: 72,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
@@ -205,7 +209,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    height: 25,
+                    height: 30,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,6 +237,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       },
                       child: TextFormField(
                         controller: model.serverId,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
                         readOnly: true,
                         decoration: InputDecoration(
                           border: InputBorder.none,
@@ -295,7 +302,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final showOneTime = model.approveMode != 'click' &&
         model.verificationMethod != kUsePermanentPassword;
     return Container(
-      margin: EdgeInsets.only(left: 20.0, right: 16, top: 13, bottom: 13),
+      margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
@@ -330,13 +337,15 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           },
                           child: TextFormField(
                             controller: model.serverPasswd,
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.center,
                             readOnly: true,
                             decoration: InputDecoration(
                               border: InputBorder.none,
                               contentPadding:
                                   EdgeInsets.only(top: 14, bottom: 10),
                             ),
-                            style: TextStyle(fontSize: 15),
+                            style: const TextStyle(fontFamily: 'Consolas', fontSize: 16, letterSpacing: 1.1),
                           ).workaroundFreezeLinuxMint(),
                         ),
                       ),
@@ -351,7 +360,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                   Icons.refresh,
                                   color: refreshHover.value
                                       ? textColor
-                                      : Color(0xFFDDDDDD),
+                                      : Color(0xff7989a9),
                                   size: 22,
                                 ))),
                           ),
@@ -390,7 +399,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isOutgoingOnly = bind.isOutgoingOnly();
     return Padding(
       padding:
-          const EdgeInsets.only(left: 20.0, right: 16, top: 16.0, bottom: 5),
+          const EdgeInsets.fromLTRB(6, 12, 6, 12),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,7 +408,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             children: [
               if (!isOutgoingOnly)
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     translate("Your Desktop"),
                     style: Theme.of(context).textTheme.titleLarge,
@@ -471,8 +480,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
     if (isWindows && !bind.isDisableInstallation()) {
       if (!bind.mainIsInstalled()) {
+        // Attended clients already show the UAC strip outside this panel.
+        if (!bind.isOutgoingOnly()) return const SizedBox.shrink();
         return buildInstallCard(
-            "", bind.isOutgoingOnly() ? "" : "install_tip", "Install",
+            "", "", "Install",
             () async {
           await rustDeskWinManager.closeAllSubWindows();
           bind.mainGotoInstall();
@@ -629,8 +640,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
+                  Color(0xff243c90),
+                  Color(0xff172557),
                 ],
               )),
               padding: EdgeInsets.all(20),

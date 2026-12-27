@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../widgets/connect_surface.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
@@ -277,7 +278,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Colors.transparent,
       body: _buildBlock(
         children: <Widget>[
           SizedBox(
@@ -291,13 +292,15 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           ),
           const VerticalDivider(width: 1),
           Expanded(
-            child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: PageView(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: ConnectSurface(
+                padding: const EdgeInsets.all(8),
+                child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
                 children: _children(),
-              ),
+              )),
             ),
           )
         ],
@@ -355,7 +358,14 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      return SizedBox(
+      return AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: selected ? _accentColor.withOpacity(.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+        ),
         width: _kTabWidth,
         height: _kTabHeight,
         child: InkWell(
@@ -365,7 +375,14 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               if (index == -1) {
                 return;
               }
-              controller.jumpToPage(index);
+              if (!controller.hasClients) return;
+              if (MediaQuery.disableAnimationsOf(context) || (controller.page != null &&
+                  (controller.page! - index).abs() > 1)) {
+                controller.jumpToPage(index);
+              } else {
+                controller.animateToPage(index,
+                    duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
+              }
             }
             selectedTab.value = tab.key;
           },
@@ -380,13 +397,15 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               color: selected ? _accentColor : null,
               size: 20,
             ).marginOnly(left: 13, right: 10),
-            Text(
+            Expanded(child: Text(
               translate(tab.label),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: selected ? _accentColor : null,
                   fontWeight: FontWeight.w400,
                   fontSize: _kContentFontSize),
-            ),
+            )),
           ]),
         ),
       );
